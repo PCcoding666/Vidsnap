@@ -70,3 +70,13 @@ Never commit, publish, or embed in artifacts or fixtures: credentials, API keys,
 - Silent contract changes: altering contracts, formats, defaults, or conformance behavior without tests and a versioned change.
 - Networked unit tests: any test requiring network, model endpoints, or credentials.
 - SaaS, accounts, databases, queues, frontend code, job state, or server-side or shared run history (the local CLI run index is the only permitted cross-run record).
+
+
+## Issue 流程
+
+1. **方案与复核**（`plan-proposed`）。方案写在 issue 正文。已有 issue 模板继续使用。`issues: opened` 触发 `.github/workflows/issue-notify.yml` 通知 Grok Bot（secrets：`GROKBOT_ISSUE_WEBHOOK_URL`、`GROKBOT_ISSUE_WEBHOOK_AUTH`）。复核评论以 `<!-- grokbot:plan-review v1 verdict=… -->` 开头。指令见 `docs/agents/grok-bot-prompt.md`。
+2. **开工**（`in-progress`）。维护者回复「开工」后，从最新 `origin/vidsnap_slim` 开分支，跑公开门禁（ruff / mypy / pytest / build / conformance / secret_scan），向 `vidsnap_slim` 开 PR（`Closes #<n>`）。
+3. **审查**（`in-review`）。Harness CI 与独立审查。
+4. **合并**（`ready-to-merge`）。维护者确认后 squash 合并。`vidsnap_slim` 上 Harness CI 结束后 `deploy-notify.yml` 通知 Grok Bot 只读跟进（`<!-- grokbot:deploy v1 status=… -->`）。
+
+阶段标签：`plan-proposed`、`in-progress`、`in-review`、`ready-to-merge`。不要提交密钥、媒体、RunBundle 或原始 provider 响应。
