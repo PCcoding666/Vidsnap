@@ -112,3 +112,21 @@ def test_bounded_second_look_is_numeric_and_requires_agreement() -> None:
         ("Layers: 1 / 2", 0.99),
     ]:
         assert recognized_lines(boxes[:1], read_region=lambda _: (text, score)) == "Layers:"
+
+
+def test_tail_cursor_motion_does_not_displace_a_mid_recording_setting_change() -> None:
+    # Two independent screen regions. The cursor keeps moving on a static final page.
+    previews = [
+        bytes([page, 5 * index])
+        for index, page in enumerate(
+            [0, 0, 0, 0, 90, 90, 140, 140, 140, 140, 140, 140, 140, 140, 40, 40, 40, 40, 40, 40]
+        )
+    ]
+    picked = choose_previews(previews, start=0, interval=0.5, budget=4)
+    assert [item.timestamp for item in picked] == [0, 2, 3, 7]
+
+
+def test_busy_intro_cannot_consume_all_later_coverage() -> None:
+    previews = [bytes([x]) for x in [0, 255, 0, 255, 0, 15, 30, 45, 60, 75, 90, 105]]
+    picked = choose_previews(previews, start=0, interval=1, budget=4)
+    assert any(item.timestamp >= 6 for item in picked)

@@ -42,7 +42,7 @@ def validate_window(start: float, end: float | None, frames: int) -> None:
 def choose_previews(
     previews: list[bytes], *, start: float, interval: float, budget: int
 ) -> list[FrameCandidate]:
-    """Keep both ends and the strongest UI changes in evenly spaced time bins."""
+    """Balance timeline coverage with distinct UI changes, even on busy screens."""
     changes: list[tuple[int, int]] = []
     previous = b""
     for index, pixels in enumerate(previews):
@@ -58,13 +58,14 @@ def choose_previews(
         if budget == 1:
             changes = [max(changes, key=lambda p: p[1])]
         else:
-            chosen = {changes[0], changes[-1]}
+            # Reserve half the budget for temporal coverage. A moving cursor at
+            # the end must not displace an earlier, much stronger UI transition.
+            chosen = {changes[0]}
             bins: dict[int, tuple[int, int]] = {}
-            if budget > 2:
-                for item in changes[1:-1]:
-                    section = item[0] * (budget - 2) // len(previews)
-                    if section not in bins or bins[section][1] < item[1]:
-                        bins[section] = item
+            for item in changes[1:]:
+                section = item[0] * (budget // 2) // len(previews)
+                if section not in bins or bins[section][1] < item[1]:
+                    bins[section] = item
             chosen.update(bins.values())
             for item in sorted(changes, key=lambda p: -p[1]):
                 if len(chosen) == budget:
