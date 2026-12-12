@@ -61,3 +61,18 @@ Files: `src/vidsnap/contracts/schemas`, `docs/README.md`.
 Acceptance: Every schema file under `src/vidsnap/contracts/schemas` is mentioned; field descriptions match the schema contents at time of writing; a reviewer can verify each claim by reading the schema file next to the doc line.
 
 Non-goals: Schema changes, schema versioning policy, or new validation code.
+
+
+## 7. A screen reading that needs review
+
+**Outcome**. Show an ambiguous setting that a reviewer would want to inspect,
+such as the same label in two columns or an explicit time unit missing from a value.
+
+**Files**. Start in `tests/recipes/test_screen.py` with hand-written text.
+Only adjust `src/vidsnap/recipes/screen.py` when the example exposes a bug.
+
+**Acceptance**. The example preserves the original step and the right frame ID.
+An ambiguous setting stays out of strict success. Check both English and Chinese
+labels where the change affects punctuation or spacing.
+
+**Non-goals**. Do not upload recordings or use an OCR engine in the test suite.

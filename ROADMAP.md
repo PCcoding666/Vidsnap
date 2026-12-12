@@ -1,30 +1,27 @@
 # VidSnap roadmap
 
-VidSnap turns one local video into notes you can read, edit and check against the source.
+Help an author or an agent check each instruction against a screen recording.
 
 ## Now
 
-- Start with [the offline demo](README.md#30-second-demo), then use
-  `vidsnap note VIDEO` for illustrated Markdown in Chinese or English.
-- Keep note v1 and the existing article v1 as separate writing tasks. Both
-  use the same bounded evidence pipeline. The [visual review experiment](https://github.com/PCcoding666/Vidsnap/pull/27)
-  has unresolved citation, coverage and timeout issues. It stays out of the default workflow.
-- Distribute the CLI from this repository. The installation guide uses a
-  source checkout and works without the optional server dependencies.
+- [Generate a walkthrough](README.md#quick-start) and inspect the disagreement
+  between the guide and the screen. Find a label or align an entire checklist.
+- Use [local tools](docs/screen-evidence.md) from the CLI, Python or MCP.
+  Keep the [video note workflow](README.md#video-notes) available separately.
+- Keep evidence local. Show missing or changing readings and cite sampled frames.
 
 ## Next
 
-Validate the note workflow with permissioned recordings in both languages.
-Check whether an unfamiliar reader can follow the important steps, match each
-caption to the cited frame, find the relevant moment, and correct names or
-numbers before sharing. Record timeouts and incomplete runs alongside successes.
-Keep recordings, run data and results private.
+Collect text-only examples of incorrect screen readings and missing steps.
+Evaluate the fraction of all requested steps with a correct image, false
+matches and editing time at a fixed frame budget. Keep recordings and results
+private. See [contribution ideas](docs/good-first-issues.md).
 
 ## Later
 
-Consider a packaged release after clean-install checks and human review.
-Revisit automated caption review only after the workflow can cover an entire
-video, preserve the draft on failure and stay inside its budget.
+Use observed failures to prioritize better selection of brief states, field
+and value pairing, or visual review. The [earlier article experiment](https://github.com/PCcoding666/Vidsnap/pull/27)
+stays separate until its coverage and timeout issues are resolved.
 
 ## Non-goals
 

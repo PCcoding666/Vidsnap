@@ -5,6 +5,17 @@ Keep a Changelog style.
 
 ## [Unreleased]
 
+### 0.3.0 · Screen evidence
+
+- Added `vidsnap find`, `align` and `verify` plus a key-free `verify --demo`.
+  The optional `screen` extra reads local recordings with FFmpeg and OCR.
+- Added [screen v1](screen-evidence.md) with relative image links, Markdown and
+  `vidsnap.screen/v1` JSON. Strict verification returns 3 for any unresolved step.
+- Added a Python entry point and an optional `vidsnap-mcp` stdio adapter limited
+  to recording and output folders chosen by the user.
+- Existing note, article, analysis, provider settings, default tool registry and
+  RunBundle formats stay compatible. No data migration is required.
+
 ### 0.2.0 source changes
 
 - Added `vidsnap note VIDEO [-o OUT] [--language zh|en]` and the versioned

@@ -1,12 +1,18 @@
 # VidSnap 中文上手指南
 
-把课程、演讲或操作录屏整理成一份带截图和时间戳的 Markdown 笔记。你可以用任意 Markdown 编辑器打开它，也可以把整个笔记目录放进 Obsidian。
+教程写着“重试 3 次”，录屏里最后填的是几次？把录屏和步骤清单交给 VidSnap，它会找出候选截图，标注时间和读到的文字。你可以自己复查，也可以把结果交给 AI 助手。
 
-[English](../README.md) · [示例笔记](sample-note.md) · [开发文档](README.md)
+[English](../README.md) · [接入 Agent](screen-evidence.md#connect-an-agent) · [示例笔记](sample-note.md) · [开发文档](README.md)
 
-## 第一次用
+## 先试一次
 
-准备好 Git 和 Python 3.10 或更新版本。在 macOS 或 Linux 终端里运行下面的命令。已经有源码的人可以直接进入项目目录，从创建虚拟环境开始。
+装过 uv 的用户可以直接运行这行命令。
+
+```sh
+uvx --from git+https://github.com/PCcoding666/Vidsnap.git vidsnap verify --demo
+```
+
+演示用两条手写的模拟读数走一遍核对逻辑。它不读视频、不加载 OCR，也不需要密钥。用 pip 安装则需要 Git 和 Python 3.10 或更高版本。
 
 ```sh
 git clone --depth 1 https://github.com/PCcoding666/Vidsnap.git
@@ -14,13 +20,50 @@ cd Vidsnap
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-vidsnap demo
+vidsnap verify --demo
 ```
 
-Windows PowerShell 可以用 `py -m venv .venv` 创建环境，用
-`.\.venv\Scripts\Activate.ps1` 激活，再执行安装和演示命令。
+Windows PowerShell 中可以用 `py -m venv .venv` 创建环境，用
+`.\.venv\Scripts\Activate.ps1` 激活。
 
-先打开 **`vidsnap-demo/notes.md`**。点击时间戳可以查看对应的证据文件，打开同目录的 `trace.html` 可以回看执行过程。演示使用内置合成数据，安装完成后无需联网、密钥、显卡或视频。再跑一次请用新目录，例如 `vidsnap demo --output-dir demo-2`。
+## 让程序实际读一段录屏
+
+先确认终端能运行 `ffmpeg -version` 和 `ffprobe -version`。在源码目录执行以下命令。
+
+```sh
+python -m pip install '.[screen]'
+python examples/screen_demo.py
+vidsnap verify vidsnap-example/workflow.mp4 --doc vidsnap-example/guide.md
+```
+
+第二行会在本机生成一段 9 秒的设置演示和一份故意写错的清单。打开 **`workflow-verify/evidence.md`**，看第 3 秒的截图。
+
+| 清单 | 如何读结果 |
+| --- | --- |
+| `Mode=fast` | `match` 表示在采样画面中读到了相同的值 |
+| `Retries=3` | `conflict` 提醒你复查第 3 秒的画面，实际示例写着 5 |
+| `Region=west` | `unseen` 表示这次没找到证据，不能据此断定视频里没有 |
+| `Workers=2` | `changed` 表示不同时刻读到了 2 和 4，建议看两张截图 |
+| Apply changes | `review` 表示画面中出现了相关文字，是否真的点击仍需确认 |
+
+## 换成自己的视频
+
+用屏幕上的原文写 `guide.md`，每行一条。参数尽量写成 `重试次数=3`，也可以使用 Markdown 列表。每次最多 100 条。先移除录屏里的隐私和密钥，截图会保留整张画面。
+
+```sh
+vidsnap find "录屏.mp4" "选择模型"
+vidsnap align "录屏.mp4" --steps guide.md
+vidsnap verify "录屏.mp4" --doc guide.md --strict --json
+```
+
+- `find` 查一条屏幕文字。`align` 给整份清单配图。`verify` 还能用 `--strict` 检查是否每一项都匹配，任一项需要复查时，写完报告后返回退出码 3。
+- 每次都会生成 `evidence.md`、`evidence.json` 和引用到的截图。用 `-o` 指定新目录。私有运行记录里的候选帧和 OCR 文本更多，不要公开上传。
+- 默认最多读 48 帧，可用 `--frames` 调到 1–96。长视频容易漏掉短暂弹窗，可加 `--start 120 --end 150` 只查第 120 至 150 秒。
+- 三个命令均在本机抽帧和识别，不调用云模型。`.[mcp]` 额外提供 stdio 工具，宿主 Agent 可能把返回内容交给它所使用的模型。参见 [MCP 和 Python 接入](screen-evidence.md)。
+
+## 试用离线图文笔记
+
+运行 `vidsnap demo`，打开 **`vidsnap-demo/notes.md`**。点击时间戳可以查看对应的示例文件，同目录的 `trace.html` 可以回看执行过程。这里使用内置合成数据。再跑一次请指定新目录，例如 `vidsnap demo --output-dir demo-2`。
 
 ## 生成自己的第一份笔记
 

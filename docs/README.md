@@ -1,6 +1,6 @@
 # VidSnap documentation
 
-Start with [one video to Markdown](../README.md#quick-start) or the
+Start with [a recording and a checklist](../README.md#quick-start) or the
 [中文指南](zh.md). Read a [sample note](sample-note.md), then try
 `vidsnap demo` for a local replay with clickable evidence.
 
@@ -9,7 +9,9 @@ Start with [one video to Markdown](../README.md#quick-start) or the
 | I want to… | Start here |
 | --- | --- |
 | Install the CLI with no server | [Offline demo](../README.md#30-second-demo) |
-| Write notes in Chinese or English | [Quick Start](../README.md#quick-start) |
+| Find a screen, align steps or check a setting | [Screen guide](screen-evidence.md) |
+| Connect an agent | [MCP over stdio](screen-evidence.md#connect-an-agent) · [Python](screen-evidence.md#python) |
+| Write notes in Chinese or English | [Video notes](../README.md#video-notes) |
 | Make an illustrated article or interview draft | [More workflows](../README.md#more-workflows) |
 | Check what leaves my computer | [Provider settings](providers.md) · [Data review](default-tools-and-data-review.md) |
 | Understand a failure | [Troubleshooting](../README.md#troubleshooting) · [Traces and replay](../README.md#what-is-a-trace) |

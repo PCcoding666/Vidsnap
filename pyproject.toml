@@ -4,9 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vidsnap-harness"
-version = "0.2.0"
+version = "0.3.0"
 description = "Auditable video-agent runtime with bounded tools, pluggable tasks, evidence-grounded outputs, and replayable traces."
 keywords = [
+    "screen-recording",
+    "ocr",
+    "mcp",
     "video-to-notes",
     "markdown",
     "video-ai",
@@ -39,6 +42,8 @@ server = [
     "uvicorn>=0.29,<1",
 ]
 providers = []
+screen = ["rapidocr-onnxruntime==1.4.4", "Pillow>=10.1"]
+mcp = ["mcp>=1.28,<2", "rapidocr-onnxruntime==1.4.4", "Pillow>=10.1"]
 dev = [
     "build>=1.2,<2",
     "hatchling>=1.25",
@@ -50,6 +55,7 @@ dev = [
 
 [project.scripts]
 vidsnap = "vidsnap.cli:main"
+vidsnap-mcp = "vidsnap.screen_mcp:main"
 
 [tool.hatch.build.targets.wheel]
 sources = ["src"]

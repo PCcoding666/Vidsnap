@@ -40,6 +40,17 @@ the tests and demos are offline. Installing dependencies may need a network conn
 - Trace export: `vidsnap trace export RUN_DIR -o trace.html` produces a fully
   offline HTML trace for the run.
 
+### Screen workflow
+
+- Run `vidsnap verify --demo --json` on the base wheel without OCR or keys.
+  Expect one match, one conflict, one unseen check and no export folder.
+- Confirm `vidsnap verify --demo --strict` exits 3. Check that `vidsnap find`,
+  `vidsnap align` and `vidsnap-mcp` offer help from the installed package.
+- For manual acceptance install the optional screen dependencies from the wheel.
+  Generate [the walkthrough](../examples/screen_demo.py) in a separate folder,
+  follow the [screen guide](screen-evidence.md) and check the screenshot for
+  the mismatched field. Keep all generated data local.
+
 ### Plugin and recipe surfaces
 
 - Plugin validate: on a copy of `examples/plugin-template/`,

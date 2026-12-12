@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from vidsnap.benchmark.trust import TrustEvaluationInput, evaluate_trust
 from vidsnap.config import APPROVED_QWEN_MODELS, ENDPOINT_BASE_URLS, HarnessConfig
 from vidsnap.contracts import HarnessPolicy, TerminalState, VideoGoal, VideoSource
+from vidsnap.contracts.screen import ScreenReport
 from vidsnap.demo import replay_demo_run
 from vidsnap.eval.cli import eval_app
 from vidsnap.harness import VideoHarness
@@ -23,6 +24,8 @@ from vidsnap.plugins.project import validate_plugin_project
 from vidsnap.recipes.article import DEFAULT_GOAL, ArticleRecipeRunner
 from vidsnap.recipes.note import note_system, run_note
 from vidsnap.recipes.runner import InterviewRecipeRunner
+from vidsnap.recipes.screen import demo_screen, markdown_steps
+from vidsnap.recipes.screen_run import check_destination, inspect_recording
 from vidsnap.trace.export import export_trace
 from vidsnap.trace.pricing import LoadedPriceTable, load_price_table
 from vidsnap.trace.run_index import (
@@ -38,7 +41,7 @@ from vidsnap.trace.run_index import (
 
 app = typer.Typer(
     name="vidsnap",
-    help="VidSnap Harness · Turn a local video into Markdown notes with vidsnap note.",
+    help="VidSnap Harness · Check on-screen settings or turn video into notes.",
     no_args_is_help=True,
 )
 benchmark_app = typer.Typer(help="Run fair Direct-vs-Harness benchmarks.")
@@ -252,6 +255,142 @@ def _analysis_policy(run_dir: Path, mode: str, tools: str | None) -> HarnessPoli
             "--mode must be fixed or agentic and --tools a subset of "
             "transcribe_audio,sample_evidence"
         ) from error
+
+
+_ScreenOutput = Annotated[
+    Path | None, typer.Option("--output-dir", "-o", help="New export folder.")
+]
+_ScreenStart = Annotated[float, typer.Option("--start", min=0, help="First second, inclusive.")]
+_ScreenEnd = Annotated[float | None, typer.Option("--end", help="Last second, exclusive.")]
+_ScreenFrames = Annotated[int, typer.Option("--frames", min=1, max=96, help="Maximum OCR frames.")]
+_ScreenJson = Annotated[bool, typer.Option("--json", help="Emit only the report JSON on stdout.")]
+
+
+def _checklist(file: Path) -> list[str]:
+    try:
+        if file.suffix.lower() not in (".md", ".txt") or not file.is_file():
+            raise typer.BadParameter("Use a local .md or .txt checklist.")
+        with file.open("rb") as stream:
+            text = stream.read(65_537)
+        if len(text) > 65_536:
+            raise typer.BadParameter("Checklist exceeds 64 KiB.")
+        return markdown_steps(text.decode("utf-8-sig"))
+    except (OSError, UnicodeError, ValueError):
+        raise typer.BadParameter("Use 1–100 short UTF-8 steps without credentials.") from None
+
+
+def _screen_command(
+    command: str,
+    video: Path,
+    steps: list[str],
+    output: Path | None,
+    root: Path,
+    start: float,
+    end: float | None,
+    frames: int,
+    as_json: bool,
+    strict: bool = False,
+) -> None:
+    target = (output or Path(f"{video.stem}-{command}")).expanduser()
+    root = root.expanduser().resolve()
+    run = root / str(uuid.uuid4())
+    try:
+        check_destination(target, root)
+        report = asyncio.run(
+            inspect_recording(video, steps, target, run, start=start, end=end, frames=frames)
+        )
+    except ValueError as error:
+        if isinstance(error, ValidationError):
+            raise typer.BadParameter("Invalid screen input.") from None
+        raise typer.BadParameter(str(error)) from None
+    except (RuntimeError, OSError):
+        _index_run(run, root, command=command, prices=None, outcome="FAILED")
+        typer.echo(
+            "Screen scan failed. Check FFmpeg, local OCR, the time range and output permissions.",
+            err=True,
+        )
+        if (run / "manifest.json").is_file():
+            typer.echo(f"Private run: {run}", err=True)
+        raise typer.Exit(code=1) from None
+    _index_run(run, root, command=command, prices=None)
+    typer.echo(f"Report: {target / 'evidence.md'}\nPrivate run: {run}", err=True)
+    _show_screen(report, as_json, strict)
+
+
+def _show_screen(report: ScreenReport, as_json: bool, strict: bool) -> None:
+    if as_json:
+        typer.echo(report.model_dump_json())
+    else:
+        if report.synthetic:
+            typer.echo("Synthetic demo · hand-written readings, no video or OCR")
+        else:
+            typer.echo(f"{report.frame_count} sampled frames · inspect images before acting")
+        for row in report.steps:
+            typer.echo(f"{row.status:9}  {row.step}")
+            for cite in row.citations:
+                typer.echo(f"           {cite.seconds:8.3f}s  {cite.text}")
+        if any(row.status == "unseen" for row in report.steps):
+            typer.echo("Unseen means no candidate was found in this sample.")
+    if strict and not report.all_matched:
+        raise typer.Exit(code=3)
+
+
+@app.command()
+def find(
+    video: Path,
+    query: str,
+    output_dir: _ScreenOutput = None,
+    start: _ScreenStart = 0,
+    end: _ScreenEnd = None,
+    frames: _ScreenFrames = 48,
+    as_json: _ScreenJson = False,
+    runs_root: RunsRootOption = Path("run"),
+) -> None:
+    """Find visible text in a local recording. Use words shown on the screen."""
+    _screen_command("find", video, [query], output_dir, runs_root, start, end, frames, as_json)
+
+
+@app.command()
+def align(
+    video: Path,
+    steps: Annotated[Path, typer.Option("--steps", help="Markdown or text checklist.")],
+    output_dir: _ScreenOutput = None,
+    start: _ScreenStart = 0,
+    end: _ScreenEnd = None,
+    frames: _ScreenFrames = 48,
+    as_json: _ScreenJson = False,
+    runs_root: RunsRootOption = Path("run"),
+) -> None:
+    """Pair checklist items with local screenshots. Keep steps with no evidence."""
+    _screen_command(
+        "align", video, _checklist(steps), output_dir, runs_root, start, end, frames, as_json
+    )
+
+
+@app.command()
+def verify(
+    video: Path | None = typer.Argument(None),
+    doc: Path | None = typer.Option(None, "--doc", help="Checklist with one field=value per line."),
+    demo: bool = typer.Option(False, "--demo", help="Try synthetic readings without a key or OCR."),
+    strict: bool = typer.Option(False, "--strict", help="Exit 3 unless every field matches."),
+    output_dir: _ScreenOutput = None,
+    start: _ScreenStart = 0,
+    end: _ScreenEnd = None,
+    frames: _ScreenFrames = 48,
+    as_json: _ScreenJson = False,
+    runs_root: RunsRootOption = Path("run"),
+) -> None:
+    """Compare settings with local OCR readings. Try 'vidsnap verify --demo'."""
+    if demo:
+        if video or doc or output_dir or start or end is not None or frames != 48:
+            raise typer.BadParameter("Use --demo on its own, with optional --strict or --json.")
+        _show_screen(demo_screen(), as_json, strict)
+        return
+    if video is None or doc is None:
+        raise typer.BadParameter("Supply VIDEO and --doc guide.md, or try --demo.")
+    _screen_command(
+        "verify", video, _checklist(doc), output_dir, runs_root, start, end, frames, as_json, strict
+    )
 
 
 @app.command()
