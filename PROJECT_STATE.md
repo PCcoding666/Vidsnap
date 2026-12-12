@@ -1,8 +1,44 @@
 # VidSnap Project State
 
-This page is the single source of truth for project state: the current main objective, task cards, state transitions, and repository settings awaiting user authorization. Pull-request facts below combine the read-only 2026-08-23 snapshot recorded in the approved implementation plan (`docs/superpowers/plans/2026-08-23-ai-native-development-protocol.md`) with later 2026-08-23 facts: the PR #7/#8/#9 facts were verified by the main agent on 2026-08-23 through read-only GitHub queries, the PR #10 facts (real URL, base/head branches, both GitHub Actions runs, and mergeState) were reported from live GitHub state on 2026-08-23, and the later 2026-08-23 STACK-001 verification facts for PR #10 (head `13a49b3b`, push run `32645998762` and `pull_request` run `32645998504` both success, and the combined `vidsnap_slim` + #10 merge-tree local gate with 333 passed) were also recorded from live state. The Active Stacked Pull Requests table now records the integration-progress facts of the user-authorized STACK-001 sequence: PRs #7, #8, #9, and #10 are all MERGED in order via four normal merge commits `d4ac1e96`, `887c25aa`, `04546ad9`, and `9ffca61f`; PR #10 merged into `vidsnap_slim` via normal merge commit `9ffca61f` on 2026-08-23 after latest-head CI. PRs #7, #8, and #9 were not modified during GOV-001; the branch push and the Draft PR #10 creation were GOV-001-authorized release actions. No provider query was performed and none is required for this task.
+Updated 2026-12-13 · [User guide](README.md) · [Roadmap](ROADMAP.md) · [Release checks](docs/release-checklist.md)
 
 ## Current Main Objective
+
+Make one local recording easy to turn into an editable, illustrated note.
+The entry points are `vidsnap demo` for a synthetic replay and `vidsnap note`
+for a recording. This is a local CLI backed by the existing AI runtime.
+The optional API, evaluation commands, article and interview recipes remain available.
+
+## Decisions
+
+- **Distribution.** Install the `vidsnap-harness` source from this repository.
+  The package version in source describes the CLI. GitHub releases and any
+  registry publication are separate maintainer decisions.
+- **Evidence.** Note v1 copies cited frames from the completed run and labels
+  them with their capture times. Export requires a successful run. A human
+  reader still checks the prose and images.
+- **Article workflow.** Keep article v1. The experiment in [#27](https://github.com/PCcoding666/Vidsnap/pull/27)
+  needs work on figure indexing, coverage and deadlines before another comparison.
+  The editorial evaluation record stays local under the repository data rules.
+- **Maintenance.** The December [audit](https://github.com/PCcoding666/Vidsnap/issues/29)
+  supersedes the November planning snapshot. The distribution excludes personal
+  working files. Optional notification webhooks are outside the note workflow.
+
+For the exact integration commit and CI evidence, use the linked changes on
+GitHub. Offline checks establish packaging and behavior on synthetic inputs.
+They do not measure live writing quality.
+
+## Archived record (2026-08-23 integration)
+
+<details>
+<summary>Historical governance and integration evidence</summary>
+
+The following record describes the August integration only. Its task status,
+branch inventory and next actions belong to that snapshot.
+
+This page is the single source of truth for project state: the current main objective, task cards, state transitions, and repository settings awaiting user authorization. Pull-request facts below combine the read-only 2026-08-23 snapshot recorded in the approved implementation plan (`docs/superpowers/plans/2026-08-23-ai-native-development-protocol.md`) with later 2026-08-23 facts: the PR #7/#8/#9 facts were verified by the main agent on 2026-08-23 through read-only GitHub queries, the PR #10 facts (real URL, base/head branches, both GitHub Actions runs, and mergeState) were reported from live GitHub state on 2026-08-23, and the later 2026-08-23 STACK-001 verification facts for PR #10 (head `13a49b3b`, push run `32645998762` and `pull_request` run `32645998504` both success, and the combined `vidsnap_slim` + #10 merge-tree local gate with 333 passed) were also recorded from live state. The Active Stacked Pull Requests table now records the integration-progress facts of the user-authorized STACK-001 sequence: PRs #7, #8, #9, and #10 are all MERGED in order via four normal merge commits `d4ac1e96`, `887c25aa`, `04546ad9`, and `9ffca61f`; PR #10 merged into `vidsnap_slim` via normal merge commit `9ffca61f` on 2026-08-23 after latest-head CI. PRs #7, #8, and #9 were not modified during GOV-001; the branch push and the Draft PR #10 creation were GOV-001-authorized release actions. No provider query was performed and none is required for this task.
+
+## Archived: main objective of 2026-08-23
 
 STACK-001 — execute the user-authorized sequential integration of PRs #7, #8, #9, and #10 into `vidsnap_slim`. At most one main objective may be active at a time; STACK-001 is that objective, currently `RELEASED`. GOV-001 is preserved below as a historical `VERIFIED` task and its recorded facts are not rewritten. All other work remains `PROPOSED`, `BLOCKED`, or already `VERIFIED` or `RELEASED`.
 
@@ -95,3 +131,5 @@ The following settings are registered here as not authorized. No role may config
 - GitHub rulesets (branch protection and merge rules): not authorized.
 - Security scanning switches (secret scanning, code scanning): not authorized.
 - Default-branch change: not authorized.
+
+</details>
