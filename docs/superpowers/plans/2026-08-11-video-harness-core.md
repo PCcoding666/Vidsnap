@@ -76,7 +76,10 @@ __version__ = "0.1.0"
 ```python
 # src/vidsnap/cli.py
 import typer
+
 app = typer.Typer(name="vidsnap")
+
+
 def main() -> None:
     app()
 ```
@@ -135,7 +138,9 @@ from vidsnap.contracts import Claim, EvidenceReference
 def test_claim_requires_evidence_reference() -> None:
     with pytest.raises(ValueError):
         Claim(text="The speaker demonstrates a workflow", evidence=[])
-    claim = Claim(text="The speaker demonstrates a workflow", evidence=[EvidenceReference(evidence_id="ev-1")])
+    claim = Claim(
+        text="The speaker demonstrates a workflow", evidence=[EvidenceReference(evidence_id="ev-1")]
+    )
     assert claim.evidence[0].evidence_id == "ev-1"
 ```
 
@@ -183,7 +188,9 @@ from vidsnap.loop.run_bundle import RunBundle
 
 
 def test_run_bundle_writes_required_files_without_secrets(tmp_path) -> None:
-    bundle = RunBundle.create(tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://key@host/v1")
+    bundle = RunBundle.create(
+        tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://key@host/v1"
+    )
     bundle.append_event("probe", {"duration_seconds": 3.0})
     bundle.finalize("SUCCEEDED")
     manifest = json.loads((tmp_path / "run" / "manifest.json").read_text())
@@ -424,7 +431,9 @@ from vidsnap.harness import VideoHarness
 
 
 @pytest.mark.asyncio
-async def test_harness_returns_supported_claims_and_trace(tmp_path, fake_media_port, fake_model) -> None:
+async def test_harness_returns_supported_claims_and_trace(
+    tmp_path, fake_media_port, fake_model
+) -> None:
     result = await VideoHarness(media=fake_media_port, model=fake_model).run(
         VideoSource(path=tmp_path / "input.mp4"),
         VideoGoal(objective="Summarize the demonstration"),

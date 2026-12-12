@@ -176,9 +176,7 @@ def test_task_issue_form_requires_every_contract_field() -> None:
         if index + 1 < len(field_ids):
             block = block.split(f"id: {field_ids[index + 1]}", 1)[0]
         assert "required: true" in block
-    assert "blank_issues_enabled: false" in _read(
-        ".github/ISSUE_TEMPLATE/config.yml"
-    )
+    assert "blank_issues_enabled: false" in _read(".github/ISSUE_TEMPLATE/config.yml")
 
 
 def test_pull_request_template_preserves_evidence_and_human_gates() -> None:
@@ -236,9 +234,7 @@ Add these standard-library text tests:
 def test_ci_runs_for_pull_requests_against_any_base() -> None:
     workflow = _read(".github/workflows/ci.yml")
     push = workflow.split("  push:", 1)[1].split("  pull_request:", 1)[0]
-    pull_request = workflow.split("  pull_request:", 1)[1].split(
-        "\n\npermissions:", 1
-    )[0]
+    pull_request = workflow.split("  pull_request:", 1)[1].split("\n\npermissions:", 1)[0]
 
     assert "vidsnap_slim" in push
     assert '"codex/**"' in push

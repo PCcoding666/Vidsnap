@@ -131,9 +131,13 @@ async def test_qwen_tool_planner_uses_fixed_model_and_strict_plan() -> None:
 
     async def handler(request: httpx.Request) -> httpx.Response:
         captured["payload"] = json.loads(request.content)
-        return httpx.Response(200, json={"choices": [{"message": {"content": '{"tools":["transcribe_audio"]}'}}]})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": '{"tools":["transcribe_audio"]}'}}]}
+        )
 
-    response = await QwenCompatibleClient(api_key="test", transport=httpx.MockTransport(handler)).plan_tools(
+    response = await QwenCompatibleClient(
+        api_key="test", transport=httpx.MockTransport(handler)
+    ).plan_tools(
         MediaProbe(duration_seconds=12, fps=24, width=640, height=360, has_audio=True),
         VideoGoal(objective="What did the speaker say?"),
     )
@@ -291,7 +295,14 @@ git commit -m "feat: add formal benchmark statistics"
 ```python
 def test_runner_rejects_output_inside_repository(tmp_path) -> None:
     result = subprocess.run(
-        [sys.executable, "scripts/run_agentic_benchmark.py", "--manifest", str(tmp_path / "cases.jsonl"), "--output-dir", "results"],
+        [
+            sys.executable,
+            "scripts/run_agentic_benchmark.py",
+            "--manifest",
+            str(tmp_path / "cases.jsonl"),
+            "--output-dir",
+            "results",
+        ],
         text=True,
         capture_output=True,
         check=False,

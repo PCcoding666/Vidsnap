@@ -58,6 +58,7 @@ three model ports plus one read-only identity:
 ```python
 from vidsnap.providers import ProviderIdentity, ProviderProtocol
 
+
 class ProviderProtocol(AgentModelPort, ToolPlanningPort, VideoModelPort, Protocol):
     @property
     def identity(self) -> ProviderIdentity: ...
@@ -238,8 +239,10 @@ always returns one final answer. Its identity is
 import asyncio
 from vidsnap.providers import MockProvider, assert_provider_contract
 
+
 async def main() -> None:
     await assert_provider_contract(MockProvider())
+
 
 asyncio.run(main())
 ```
@@ -257,6 +260,7 @@ transport for offline tests.
 
 ```python
 from vidsnap.providers import MockProvider, assert_provider_contract
+
 
 async def test_my_provider_conforms() -> None:
     await assert_provider_contract(MyProvider())
@@ -276,8 +280,8 @@ from vidsnap.harness import VideoHarness
 provider = MockProvider()
 harness = VideoHarness(provider=provider)
 
-assert harness.model is provider        # VideoModelPort
-assert harness.planner is provider      # ToolPlanningPort
+assert harness.model is provider  # VideoModelPort
+assert harness.planner is provider  # ToolPlanningPort
 assert harness.agent_model is provider  # AgentModelPort
 ```
 
