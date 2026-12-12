@@ -1,11 +1,11 @@
 # Contributing
 
-Thanks for helping improve VidSnap — a local-first Python runtime for auditable video-analysis agents. This guide is for external contributors. Keep changes small, offline-testable, and inside the existing boundaries.
+Thanks for helping improve VidSnap — a local video-to-notes CLI built on a bounded Python runtime. This guide is for external contributors. Keep changes small, offline-testable, and inside the existing boundaries.
 
 ## Requirements
 
 - Python 3.10+
-- FFmpeg and ffprobe on PATH (required for live analyze runs)
+- FFmpeg and ffprobe on PATH for your own videos. Offline tests use synthetic ports.
 
 ## Setup
 
@@ -23,7 +23,7 @@ Where to extend, and the docs that explain it:
 
 - Plugins: `examples/plugin-template/README.md` — copy-and-rename a complete, working tool plugin; validate it with `vidsnap plugin validate .` and `vidsnap plugin test .`.
 - Providers: `docs/providers.md` — `ProviderProtocol`, the built-in providers, conformance checking, and entry-point discovery.
-- Recipes: `src/vidsnap/recipes/` — the module docstrings cover `InterviewRecipeRunner` and the source-preserving interview recipe contracts.
+- Recipes: `src/vidsnap/recipes/` — start with `note.py` for the writing brief and Markdown export. The article and note tasks share the bounded runner in `article.py`.
 
 ## Tests
 
@@ -78,7 +78,7 @@ Run all of these from the repository root before opening a pull request:
 
 - Keep Python 3.10+ compatibility; do not require a newer interpreter without an agreed, documented decision.
 - Public contracts — the output-contract schemas, recipe and RunBundle formats, the CLI surface and conformance checks, `ProviderProtocol`, and the plugin manifest — change only through a deliberate, versioned, tested change; never break them silently.
-- Every model call stays behind the typed provider ports. Provider and model selection are fixed at construction and never change mid-run; the model is pinned to qwen3.8-max, concurrency is capped at two, and benchmark profiles stay locked to the reference model.
+- Every model call stays behind the typed provider ports. Provider and model selection are fixed at construction and never change mid-run; the default is qwen3.8-max on Token Plan. The bundled provider caps concurrency at two. Only allow-listed choices can be made before a run. Benchmark profiles stay locked to the reference model.
 
 ## Security
 

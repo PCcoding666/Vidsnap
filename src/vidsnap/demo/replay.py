@@ -32,6 +32,7 @@ _FIXTURE_PACKAGE = "vidsnap.demo"
 _RUN_DIR_NAME = "run"
 _REPORT_NAME = "demo-report.json"
 _TRACE_NAME = "trace.html"
+_NOTE_NAME = "notes.md"
 _EXPECTED_COMPLETED_STEPS = frozenset(range(1, 7))
 _EXPECTED_EVIDENCE_COUNT = 11
 _EXPECTED_CLAIMS_TOTAL = 8
@@ -96,7 +97,7 @@ def replay_demo_run(output_dir: Path) -> DemoReplayReport:
 
     Validates provenance, manifest hashes, the RunEvent ledger, evidence and
     claim counts, and HarnessPolicy bounds before publishing ``run/``,
-    ``trace.html``, and ``demo-report.json``. A non-empty output directory is
+    ``trace.html``, ``notes.md`` and ``demo-report.json``. A non-empty output directory is
     refused; only a directory newly created by this call is removed on failure.
     """
     target = output_dir.expanduser().resolve()
@@ -116,6 +117,7 @@ def replay_demo_run(output_dir: Path) -> DemoReplayReport:
             raise ValueError("demo replay requires a non-summary step-level trace")
         report = _build_report(bundle, document)
         export_trace(target / _RUN_DIR_NAME, target / _TRACE_NAME)
+        (target / _NOTE_NAME).write_text(_demo_notes(bundle), encoding="utf-8")
         (target / _REPORT_NAME).write_text(
             report.model_dump_json(indent=2) + "\n", encoding="utf-8"
         )
@@ -123,6 +125,27 @@ def replay_demo_run(output_dir: Path) -> DemoReplayReport:
         _remove_partial_output(target, pre_existing)
         raise
     return report
+
+
+def _demo_notes(bundle: _ReplayBundle) -> str:
+    """Give the synthetic replay a readable entry point outside its sealed bundle."""
+    evidence = {item.id: item for item in bundle.evidence}
+    lines = [
+        "# How the offline walkthrough works",
+        "",
+        "> Synthetic replay · 20 seconds · [Inspect the trace](trace.html)",
+        "",
+        "Select a timestamp to read the observation behind it.",
+        "",
+    ]
+    for claim in bundle.result.claims:
+        links = []
+        for ref in claim.evidence:
+            item = evidence[ref.evidence_id]
+            minutes, seconds = divmod(int(item.start_seconds), 60)
+            links.append(f"[{minutes:02d}:{seconds:02d}](run/evidence/{item.id}.json)")
+        lines.append(f"- {' · '.join(links)} — {claim.text}")
+    return "\n".join(lines) + "\n"
 
 
 def _load_fixture_bundle() -> _ReplayBundle:
@@ -402,7 +425,7 @@ def _remove_partial_output(target: Path, pre_existing: bool) -> None:
     run_dir = target / _RUN_DIR_NAME
     if run_dir.is_dir():
         shutil.rmtree(run_dir, ignore_errors=True)
-    for name in (_REPORT_NAME, _TRACE_NAME):
+    for name in (_REPORT_NAME, _TRACE_NAME, _NOTE_NAME):
         try:
             (target / name).unlink()
         except OSError:

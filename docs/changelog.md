@@ -5,6 +5,20 @@ Keep a Changelog style.
 
 ## [Unreleased]
 
+### 0.2.0 source changes
+
+- Added `vidsnap note VIDEO [-o OUT] [--language zh|en]` and the versioned
+  `recipe/note` v1 workflow. It writes `notes.md` with local images and capture
+  times only after a successful run. The private run and index stay separate.
+- Added a readable `notes.md` beside the synthetic demo trace. Existing demo
+  files, RunBundle schemas and article and interview commands remain compatible.
+- Added the illustrated `vidsnap recipe article` workflow and documented
+  model and endpoint selection for each CLI entry point.
+- Restricted build inputs to package source, required metadata and approved
+  assets. Expanded the supported development ranges for mypy and pytest-asyncio.
+- Use a fresh source install to pick up the new CLI. No migration of existing
+  notes, bundles or local indexes is needed.
+
 ### Added
 
 - `vidsnap eval`: task evaluation of "harness + model" against models that read

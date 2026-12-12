@@ -4,9 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vidsnap-harness"
-version = "0.1.1"
+version = "0.2.0"
 description = "Auditable video-agent runtime with bounded tools, pluggable tasks, evidence-grounded outputs, and replayable traces."
 keywords = [
+    "video-to-notes",
+    "markdown",
     "video-ai",
     "agent-harness",
     "multimodal",
@@ -26,6 +28,11 @@ dependencies = [
     "typer>=0.12,<1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/PCcoding666/Vidsnap"
+Documentation = "https://github.com/PCcoding666/Vidsnap/tree/vidsnap_slim/docs"
+Issues = "https://github.com/PCcoding666/Vidsnap/issues"
+
 [project.optional-dependencies]
 server = [
     "fastapi>=0.110,<1",
@@ -34,9 +41,10 @@ server = [
 providers = []
 dev = [
     "build>=1.2,<2",
-    "mypy>=1.10,<2",
+    "hatchling>=1.25",
+    "mypy>=1.10,<3",
     "pytest>=8,<10",
-    "pytest-asyncio>=0.23,<1",
+    "pytest-asyncio>=0.23,<2",
     "ruff>=0.5,<1",
 ]
 
@@ -44,7 +52,8 @@ dev = [
 vidsnap = "vidsnap.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/vidsnap"]
+sources = ["src"]
+include = ["/src/vidsnap/**/*.py"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/vidsnap/contracts/schemas/video_analysis.v1.json" = "vidsnap/contracts/schemas/video_analysis.v1.json"
@@ -70,6 +79,21 @@ packages = ["src/vidsnap"]
 "src/vidsnap/demo/fixtures/run/evidence/e09.json" = "vidsnap/demo/fixtures/run/evidence/e09.json"
 "src/vidsnap/demo/fixtures/run/evidence/e10.json" = "vidsnap/demo/fixtures/run/evidence/e10.json"
 "src/vidsnap/demo/fixtures/run/evidence/e11.json" = "vidsnap/demo/fixtures/run/evidence/e11.json"
+
+# Only package runtime source and its public assets. Local runs and working
+# documents can be present even when they have never been tracked by Git.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/vidsnap/**/*.py",
+    "/src/vidsnap/contracts/schemas/video_analysis.v1.json",
+    "/src/vidsnap/prompts/planner.json",
+    "/src/vidsnap/prompts/evidence.json",
+    "/src/vidsnap/prompts/synthesizer.json",
+    "/src/vidsnap/prompts/verifier.json",
+    "/src/vidsnap/prompts/repair.json",
+    "/src/vidsnap/trace/assets/trace.html",
+    "/src/vidsnap/trace/assets/timeline.js",
+]
 
 [tool.hatch.build.targets.sdist.force-include]
 "src/vidsnap/demo/fixtures/provenance.json" = "src/vidsnap/demo/fixtures/provenance.json"

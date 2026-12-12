@@ -261,3 +261,22 @@ def test_demo_declares_publishable_synthetic_fixture_provenance(tmp_path: Path) 
     assert provenance["contains_media"] is False
     assert provenance["contains_private_data"] is False
     assert provenance["contains_provider_output"] is False
+
+
+def test_demo_notes_link_each_claim_to_the_replayed_evidence(tmp_path: Path) -> None:
+    result = _invoke_demo(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    note = tmp_path / "notes.md"
+    assert str(note) in result.output
+    markdown = note.read_text(encoding="utf-8")
+    assert "synthetic" in markdown.lower()
+    assert "(trace.html)" in markdown
+    assert "[00:12](run/evidence/e09.json)" in markdown
+    assert "[00:16](run/evidence/e10.json)" in markdown
+    assert "[00:18](run/evidence/e11.json)" in markdown
+    data = VideoAnalysisResult.model_validate_json((tmp_path / "run/result.json").read_bytes())
+    for claim in data.claims:
+        line = next(line for line in markdown.splitlines() if claim.text in line)
+        for ref in claim.evidence:
+            assert f"(run/evidence/{ref.evidence_id}.json)" in line

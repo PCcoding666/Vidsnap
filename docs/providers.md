@@ -10,6 +10,23 @@ against the approved Qwen endpoint and `MockProvider` for offline work.
 Anything that satisfies the runtime `ProviderProtocol` contract can be injected
 instead.
 
+## Keys by command
+
+| Command | Synthesis | Speech recognition |
+| --- | --- | --- |
+| `demo` | Offline replay | Offline replay |
+| `note` | Token Plan by default. Set `VIDSNAP_QWEN_ENDPOINT=dashscope` for a single-key setup. | `VIDSNAP_DASHSCOPE_API_KEY` |
+| `recipe article` | DashScope by default. Use `--endpoint token-plan` for Token Plan. | `VIDSNAP_DASHSCOPE_API_KEY` |
+| `analyze`, `recipe interview` | `VIDSNAP_QWEN_API_KEY` for the configured endpoint | `VIDSNAP_ASR_API_KEY`, otherwise the text key |
+
+The note and article recipes use the typed [synthesis port](../src/vidsnap/eval/providers.py).
+They read `VIDSNAP_QWEN_API_KEY` for Token Plan or `VIDSNAP_DASHSCOPE_API_KEY`
+for DashScope. The respective fallbacks are `QWEN_API_KEY` and `DASHSCOPE_API_KEY`.
+Audio goes to the native DashScope speech endpoint. A Token Plan key alone
+cannot enable that service. The [note quick start](../README.md#quick-start)
+uses one DashScope key. The general `VideoHarness` integration below has its
+own speech key as shown in the last row.
+
 ## The provider boundary
 
 The application chooses one provider before a run. The provider object is

@@ -131,3 +131,14 @@ eval-out/
 
 # Offline ASR test fixture: a recorded reply to a synthetic clip, request ids removed.
 !tests/fixtures/asr/qwen-audio-3.1-asr-flash-response.json
+
+# Private working files and generated note outputs.
+/.codex/
+/.superpowers/
+/.workbuddy-ai/
+/outputs/
+/vidsnap-demo/
+/*-notes/
+/docs/eval-results/*.md
+/benchmarks/eval/suites/*-owner-local.json
+index.jsonl

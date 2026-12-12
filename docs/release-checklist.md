@@ -7,7 +7,7 @@ pass, and the currently recorded verification evidence.
 
 Run the release from a clean checkout in a clean virtual environment. Keys
 come only from local environment variables and are needed by no step below;
-every check here is offline.
+the tests and demos are offline. Installing dependencies may need a network connection.
 
 ### Source gates
 
@@ -27,14 +27,16 @@ every check here is offline.
   environment.
 - Package import: `python -c "import vidsnap; print(vidsnap.__file__)"` must
   resolve from that environment's site-packages, not the source tree.
-- `vidsnap --help` renders usage.
+- `vidsnap --help` renders usage. Check `vidsnap note --help` without server extras.
+- Inspect the sdist and wheel for unexpected local files and verify the
+  installed package contains the note recipe.
 - `vidsnap conformance` passes from the installed wheel.
 
 ### Zero-key offline verification
 
 - Zero-key demo: with both `VIDSNAP_QWEN_API_KEY` and `QWEN_API_KEY` unset,
   `vidsnap demo` replays the packaged demo fixture offline — no network, no
-  model call, no private media.
+  model call, no private media. Check `vidsnap-demo/notes.md` and its relative links.
 - Trace export: `vidsnap trace export RUN_DIR -o trace.html` produces a fully
   offline HTML trace for the run.
 
@@ -77,6 +79,9 @@ superiority, quality, latency, or cost claims to a release.
 
 ## Current verified evidence
 
+The figures below describe the historical 0.1.0 verification. Use the CI run
+for the exact revision being considered for release.
+
 Recorded from a pre-documentation stranger-environment run in the external
 directory `/tmp/vidsnap-v01-release.i049cZ` (outside the repository; this is
 not a statement about this worktree's final state):
@@ -108,8 +113,6 @@ virtual environment with an editable source install succeeded, then:
 - `vidsnap conformance`: PASS, 12 checks.
 - `python scripts/secret_scan.py`: PASS.
 - `git diff --check`: PASS.
-
-Only the release commit remains pending.
 
 No live provider call was made and no performance, superiority, quality,
 latency, or cost claim is recorded. No live benchmark results are claimed.
