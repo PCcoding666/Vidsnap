@@ -1,5 +1,5 @@
 name: Bug
-description: Report a reproducible defect in the offline harness.
+description: Report a wrong screen reading, missing step or other reproducible problem.
 title: "[Bug]: "
 labels: ["bug"]
 
@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report. VidSnap Harness runs locally and offline; please keep your report self-contained with no network access, model calls, or credentials.
+        For screen checks, use invented labels and readings that reproduce the problem. Keep recordings, screenshots, private runs, logs and credentials out of the issue.
 
   - type: dropdown
     id: affected-area
@@ -15,6 +15,8 @@ body:
       label: Affected area
       description: Which part of the harness does the defect affect?
       options:
+        - Screen checks (find, align, verify)
+        - Agent integration (MCP)
         - CLI
         - Core runtime
         - Contracts
@@ -41,8 +43,8 @@ body:
     id: observed-behavior
     attributes:
       label: Observed behavior
-      description: What actually happened? Include the exact command output, error message, or log excerpt.
-      placeholder: Paste the exact output here.
+      description: Describe the result. Replace private names, paths and values with invented text.
+      placeholder: Example — a field changed twice and the report showed only the first value.
       render: shell
     validations:
       required: true

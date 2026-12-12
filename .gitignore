@@ -142,3 +142,11 @@ eval-out/
 /docs/eval-results/*.md
 /benchmarks/eval/suites/*-owner-local.json
 index.jsonl
+
+# Screen scans and locally generated example inputs.
+/vidsnap-example/
+*-find/
+*-align/
+*-verify/
+**/images/frame-???.jpg
+**/evidence.md

@@ -4,10 +4,11 @@ Updated 2026-12-13 · [User guide](README.md) · [Roadmap](ROADMAP.md) · [Relea
 
 ## Current Main Objective
 
-Make one local recording easy to turn into an editable, illustrated note.
-The entry points are `vidsnap demo` for a synthetic replay and `vidsnap note`
-for a recording. This is a local CLI backed by the existing AI runtime.
-The optional API, evaluation commands, article and interview recipes remain available.
+Help people and agents check a written step against a local screen recording.
+Start with `vidsnap verify --demo`, then use [screen v1](docs/screen-evidence.md)
+through the CLI, Python or a local MCP host. The optional screen reader compares
+visible text and preserves gaps. It does not infer that an operation succeeded.
+The note, article, interview, analysis and evaluation workflows remain available.
 
 ## Decisions
 

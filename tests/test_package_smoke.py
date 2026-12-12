@@ -18,7 +18,7 @@ from vidsnap.cli import app
 
 
 def test_package_exposes_version_and_cli_app() -> None:
-    assert __version__ == "0.2.0"
+    assert __version__ == "0.3.0"
     assert app.info.name == "vidsnap"
 
 

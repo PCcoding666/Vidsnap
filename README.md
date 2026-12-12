@@ -1,16 +1,22 @@
 # VidSnap
 
-**Turn a local video into Markdown notes with key frames and timestamps.**
+**Check a tutorial against the screen recording. Give your AI agent the frame to cite.**
 
-[中文指南](docs/zh.md) · [Sample note](docs/sample-note.md) · [Installation](#30-second-demo) · [Troubleshooting](#troubleshooting) · [Developer docs](docs/README.md)
+[中文指南](docs/zh.md) · [Try it locally](#30-second-demo) · [MCP setup](docs/screen-evidence.md#connect-an-agent) · [Python](docs/screen-evidence.md#python) · [Video notes](#video-notes)
 
-```sh
-vidsnap note lecture.mp4 --language en
-```
+Your guide says `Retries=3`. The recording shows **5**. VidSnap finds the
+screen, reports the mismatch and saves the screenshot next to the instruction.
 
-Open **`lecture-notes/notes.md`** in your editor. Each illustration sits beside
-the explanation it supports. The time below it comes from the captured frame,
-so you can jump back to the same moment in your player.
+| Checklist | Screen reading | What to do |
+| --- | --- | --- |
+| `Mode=fast` | `match` · 00:00 · fast | Check the cited frame |
+| `Retries=3` | **`conflict` · 00:03 · 5** | Correct the guide |
+| `Region=west` | `unseen` | Look again in a narrower window |
+| `Workers=2` | `changed` · 00:00 · 2 → 00:06 · 4 | Review both states |
+| Apply changes | `review` · 00:06 | A visible label alone can't prove a click |
+
+This is the [reproducible example](#quick-start). The screen tools run locally
+with FFmpeg and OCR. No API key, audio upload or hosted account is needed.
 
 <details>
 <summary>Inside the AI workflow</summary>
@@ -18,16 +24,21 @@ so you can jump back to the same moment in your player.
 Video → Agent → Tools → Evidence → Verified Output → Replayable Trace
 
 Build auditable video agents with bounded tools, plugins, and replayable traces.
-The note recipe uses a fixed sequence. Its checks cover structure and evidence
-references. Review the writing and captions before sharing.
+VidSnap checks references and explicit settings. Your agent or a person
+reviews what the screenshots mean.
 
 </details>
 
 ## 30-second demo
 
-Install from this repository with **Python 3.10+** and Git. The distribution is
-`vidsnap-harness` and the command is `vidsnap`. Use this source checkout for
-the new `note` command. The v0.1.1 release predates it.
+With [uv](https://docs.astral.sh/uv/), try the matcher directly from GitHub.
+
+```sh
+uvx --from git+https://github.com/PCcoding666/Vidsnap.git vidsnap verify --demo
+```
+
+This runs on two hand-written screen readings. It never opens a video. To
+install with pip, use a source checkout with Git and Python 3.10+.
 
 ```sh
 git clone --depth 1 https://github.com/PCcoding666/Vidsnap.git
@@ -35,23 +46,61 @@ cd Vidsnap
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
+vidsnap verify --demo
 vidsnap --help
-vidsnap demo
 ```
-
-After installation the demo runs offline without a key, FFmpeg or a video.
-Open **[the sample](docs/sample-note.md)** or `vidsnap-demo/notes.md` locally.
-Click a time in the demo to inspect its synthetic evidence. Open
-`vidsnap-demo/trace.html` to see the steps behind the notes.
 
 ## Quick Start
 
-For your own recording, install **FFmpeg** with `ffprobe` on your PATH.
-Live runs send sampled images and text to Qwen and audio to DashScope for
-transcription. Provider charges may apply. Use media you have permission to process.
+Install [FFmpeg](https://ffmpeg.org/download.html) with `ffprobe` on your PATH.
+From the checkout, generate a nine-second settings walkthrough and scan it.
 
-This Bash or Zsh example selects **DashScope** for both tasks. Paste your key
-at the hidden prompt. Replace `lecture.mp4` with a local file.
+```sh
+python -m pip install '.[screen]'
+python examples/screen_demo.py
+vidsnap verify vidsnap-example/workflow.mp4 --doc vidsnap-example/guide.md
+```
+
+Open **`workflow-verify/evidence.md`**. Check the screenshot at 00:03.
+For your own clip, write one visible label or `field=value` per line in `guide.md`.
+Use recordings you have permission to process and remove secrets first.
+
+## What VidSnap does
+
+```sh
+vidsnap find recording.mp4 "Chat Trigger"
+vidsnap align recording.mp4 --steps guide.md
+vidsnap verify recording.mp4 --doc guide.md --strict --json
+```
+
+Each command writes Markdown, versioned JSON and only the cited images to a
+fresh folder. `--strict` returns 3 when any step needs attention.
+[Read the statuses and limits](docs/screen-evidence.md).
+
+## Why VidSnap exists
+
+Why not another video summarizer? A transcript can tell you what the presenter
+said. The screenshot shows which value was visible a few seconds later.
+OCR can misread it, so VidSnap keeps the frame and its presentation time.
+
+## What is a trace
+
+Run `vidsnap demo` to replay a separate synthetic note and its private trace.
+
+```sh
+vidsnap trace export vidsnap-demo/run -o walkthrough.html
+```
+
+## How to extend
+
+[Core](src/vidsnap/runtime/) · [Plugin template](examples/plugin-template/README.md) · [Recipe source](src/vidsnap/recipes/) · [Provider guide](docs/providers.md)
+
+## Video notes
+
+Want an illustrated summary? [Preview a note](docs/sample-note.md) or open
+`vidsnap-demo/notes.md` after the offline replay. For a real recording, this
+separate workflow sends frames and text to Qwen and audio to DashScope.
+Provider charges may apply. In Bash or Zsh, enter a DashScope key at the hidden prompt.
 
 ```sh
 export VIDSNAP_QWEN_ENDPOINT=dashscope
@@ -61,38 +110,9 @@ export VIDSNAP_DASHSCOPE_API_KEY
 vidsnap note "lecture.mp4" --language en
 ```
 
-Omit `--language en` for Chinese. To choose a new folder, add `-o my-notes`.
-The default provider setting is Qwen on Token Plan. See [key options](#provider-options)
-for the two-key setup.
-
-## What VidSnap does
-
-| From one video | Where to look |
-| --- | --- |
-| Main idea, takeaways, sections and recap | `lecture-notes/notes.md` |
-| Cited screenshots with relative links | `lecture-notes/images/` |
-| Private transcript, sampled frames, run log and structured result | `run/<id>/` |
-| Local list of runs | `vidsnap runs list` |
-
-## Why VidSnap exists
-
-Why not another video summarizer? When a tutorial shows a setting for two
-seconds, a paragraph about it can leave out the exact control. A saved frame
-and a time to revisit give you a way to check the instructions.
-
-## What is a trace
-
-A trace records the tools, evidence references, checks and outcome of one run.
-Try this with the demo. For your video, substitute the directory printed after
-`Run`. The HTML opens offline.
-
-```sh
-vidsnap trace export vidsnap-demo/run -o walkthrough.html
-```
-
-## How to extend
-
-[Core](src/vidsnap/runtime/) · [Plugin template](examples/plugin-template/README.md) · [Recipe source](src/vidsnap/recipes/) · [Provider guide](docs/providers.md)
+Open `lecture-notes/notes.md`. Omit `--language en` for Chinese. Use a fresh
+output directory with `-o`. The `note` command checks structure and references.
+It does not run OCR checks against prose.
 
 ## Provider options
 
