@@ -64,8 +64,10 @@ Expected: FAIL because `vidsnap.benchmark.url_probe` does not exist.
 Use one `httpx.MockTransport` handler. It returns a policy containing private fake fields, HTTP 200 with an empty body for upload, and this model response:
 
 ```python
-{"choices": [{"message": {"content": "A"}}],
- "usage": {"prompt_tokens": 1234, "completion_tokens": 1}}
+{
+    "choices": [{"message": {"content": "A"}}],
+    "usage": {"prompt_tokens": 1234, "completion_tokens": 1},
+}
 ```
 
 Assert that the policy request is one GET to `https://dashscope.aliyuncs.com/api/v1/uploads` with `action=getPolicy&model=qwen3.8-max`; multipart upload occurs exactly once with private ACL and one file; and the model request occurs exactly once at the configured Token Plan endpoint with `model=qwen3.8-max`, `type=video_url`, `fps=2`, and `X-DashScope-OssResourceResolve: enable`.

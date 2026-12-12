@@ -105,10 +105,12 @@ def test_agent_decision_requires_exactly_one_branch() -> None:
 
 def test_agent_decision_allows_at_most_two_calls_and_rejects_extra_fields() -> None:
     with pytest.raises(ValidationError):
-        AgentDecision.model_validate({
-            "kind": "tool_calls",
-            "calls": [{"name": "a"}, {"name": "b"}, {"name": "c"}],
-        })
+        AgentDecision.model_validate(
+            {
+                "kind": "tool_calls",
+                "calls": [{"name": "a"}, {"name": "b"}, {"name": "c"}],
+            }
+        )
     with pytest.raises(ValidationError):
         AgentDecision.model_validate({"kind": "final", "output": {}, "model": "other"})
 ```
@@ -182,9 +184,13 @@ git commit -m "feat: add bounded agent decision contracts"
 
 ```python
 def test_trace_recorder_pairs_real_start_and_completion(tmp_path) -> None:
-    bundle = RunBundle.create(tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1")
+    bundle = RunBundle.create(
+        tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1"
+    )
     recorder = TraceRecorder(bundle, clock=iter((10.0, 10.25)).__next__)
-    span = recorder.start("tool.call", phase="sample_evidence", turn=1, step=2, payload={"name": "sample_evidence"})
+    span = recorder.start(
+        "tool.call", phase="sample_evidence", turn=1, step=2, payload={"name": "sample_evidence"}
+    )
     completed = recorder.finish(span, status="completed", usage=ProviderUsage(input_bytes=8))
     assert completed.correlation_id == span.correlation_id
     assert completed.duration_ms == 250
@@ -192,7 +198,9 @@ def test_trace_recorder_pairs_real_start_and_completion(tmp_path) -> None:
 
 
 def test_run_manifest_declares_trace_schema_without_changing_run_version(tmp_path) -> None:
-    bundle = RunBundle.create(tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1")
+    bundle = RunBundle.create(
+        tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1"
+    )
     manifest = json.loads((bundle.path / "manifest.json").read_text())
     assert manifest["api_version"] == "vidsnap.run/v1"
     assert manifest["trace_schema"] == "vidsnap.trace/v1"
@@ -347,7 +355,10 @@ class ToolPlugin(Protocol):
     manifest: PluginManifest
     name: str
     input_model: type[StrictModel]
-    async def execute(self, arguments: StrictModel, context: ToolExecutionContext) -> ToolResult: ...
+
+    async def execute(
+        self, arguments: StrictModel, context: ToolExecutionContext
+    ) -> ToolResult: ...
 
 
 class EvidenceSink(Protocol):
@@ -362,7 +373,9 @@ class TranscriptionResponse:
 
 
 class TranscriptionPort(Protocol):
-    async def transcribe(self, audio_bytes: bytes, *, mime_type: str = "audio/wav") -> TranscriptionResponse: ...
+    async def transcribe(
+        self, audio_bytes: bytes, *, mime_type: str = "audio/wav"
+    ) -> TranscriptionResponse: ...
 
 
 class ToolResult(StrictModel):
@@ -461,7 +474,11 @@ class FakeWindowMedia:
         for index, item in enumerate(candidates):
             path = output_dir / f"{index}.jpg"
             path.write_bytes(b"frame")
-            frames.append(ExtractedFrame(path=path, timestamp=item.timestamp, perceptual_hash=item.perceptual_hash))
+            frames.append(
+                ExtractedFrame(
+                    path=path, timestamp=item.timestamp, perceptual_hash=item.perceptual_hash
+                )
+            )
         return frames
 
 
@@ -583,8 +600,17 @@ async def test_qwen_decision_uses_fixed_model_and_exact_tool_schemas() -> None:
 
     async def handler(request: httpx.Request) -> httpx.Response:
         captured.update(json.loads(request.content))
-        decision = {"kind": "tool_calls", "calls": [{"name": "sample_evidence", "arguments": {"max_frames": 4}}]}
-        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(decision)}}], "usage": {"prompt_tokens": 7, "completion_tokens": 3}})
+        decision = {
+            "kind": "tool_calls",
+            "calls": [{"name": "sample_evidence", "arguments": {"max_frames": 4}}],
+        }
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": json.dumps(decision)}}],
+                "usage": {"prompt_tokens": 7, "completion_tokens": 3},
+            },
+        )
 
     client = QwenCompatibleClient(api_key="test", transport=httpx.MockTransport(handler))
     request = AgentStepRequest(
@@ -604,7 +630,10 @@ async def test_qwen_decision_uses_fixed_model_and_exact_tool_schemas() -> None:
     response = await client.decide_next(request)
     assert captured["model"] == "qwen3.8-max"
     planner_input = json.loads(captured["messages"][1]["content"])
-    assert {schema["name"] for schema in planner_input["tool_schemas"]} == {"transcribe_audio", "sample_evidence"}
+    assert {schema["name"] for schema in planner_input["tool_schemas"]} == {
+        "transcribe_audio",
+        "sample_evidence",
+    }
     assert response.decision.calls[0].name == "sample_evidence"
 
 
@@ -711,7 +740,11 @@ async def test_video_task_adapter_maps_final_model_usage() -> None:
     class FakeVideoModel:
         async def analyze_evidence(self, evidence, goal):
             del evidence, goal
-            return ModelResponse(result=VideoAnalysisResult(summary="Done.", claims=[]), input_tokens=9, output_tokens=2)
+            return ModelResponse(
+                result=VideoAnalysisResult(summary="Done.", claims=[]),
+                input_tokens=9,
+                output_tokens=2,
+            )
 
     adapter = VideoAnalysisTaskAdapter(VideoGoal(objective="Summarize"))
     output, usage = await adapter.request_final(
@@ -746,6 +779,7 @@ class TaskVerification(StrictModel):
 class TaskAdapter(Protocol, Generic[OutputT, ModelT]):
     goal: VideoGoal
     output_model: type[OutputT]
+
     async def request_final(
         self,
         model: ModelT,
@@ -753,7 +787,9 @@ class TaskAdapter(Protocol, Generic[OutputT, ModelT]):
         probe: MediaProbe,
     ) -> tuple[OutputT, ProviderUsage]: ...
     def parse_final(self, payload: dict[str, JsonValue]) -> OutputT: ...
-    def verify(self, output: OutputT, evidence: Sequence[Evidence], probe: MediaProbe) -> TaskVerification: ...
+    def verify(
+        self, output: OutputT, evidence: Sequence[Evidence], probe: MediaProbe
+    ) -> TaskVerification: ...
 ```
 
 `VideoAnalysisTaskAdapter.request_final` calls the existing `VideoModelPort.analyze_evidence`, returns its `VideoAnalysisResult`, and maps reported token counters to `ProviderUsage`. `verify` delegates to existing deterministic `verify_claims`.
@@ -799,7 +835,9 @@ class FakeMediaPort:
 
     async def probe(self, source: Path) -> MediaProbe:
         del source
-        return MediaProbe(duration_seconds=10, fps=24, width=640, height=360, has_audio=self.has_audio)
+        return MediaProbe(
+            duration_seconds=10, fps=24, width=640, height=360, has_audio=self.has_audio
+        )
 
     async def visual_candidates(self, source: Path, probe: MediaProbe) -> list[FrameCandidate]:
         del source, probe
@@ -843,7 +881,11 @@ class FakeRuntimeModel:
         return ModelResponse(
             result=VideoAnalysisResult(
                 summary="Grounded.",
-                claims=[Claim(text="Grounded.", evidence=[EvidenceReference(evidence_id=evidence[0].id)])],
+                claims=[
+                    Claim(
+                        text="Grounded.", evidence=[EvidenceReference(evidence_id=evidence[0].id)]
+                    )
+                ],
             )
         )
 
@@ -853,7 +895,9 @@ def read_events(run_path: Path) -> list[dict[str, object]]:
 
 
 def completed_phases(events: list[dict[str, object]]) -> list[str]:
-    return [str(event["phase"]) for event in events if event.get("status") in {"completed", "skipped"}]
+    return [
+        str(event["phase"]) for event in events if event.get("status") in {"completed", "skipped"}
+    ]
 
 
 @pytest.mark.asyncio
@@ -870,7 +914,14 @@ async def test_fixed_policy_keeps_order_and_never_calls_agent_decider(tmp_path) 
         HarnessPolicy(output_dir=tmp_path / "run"),
     )
     events = read_events(result.run_path)
-    assert completed_phases(events) == ["probe_media", "transcribe_audio", "sample_evidence", "synthesize_result", "verify_claims", "terminal"]
+    assert completed_phases(events) == [
+        "probe_media",
+        "transcribe_audio",
+        "sample_evidence",
+        "synthesize_result",
+        "verify_claims",
+        "terminal",
+    ]
     assert model.decide_calls == 0
     assert result.terminal_state is TerminalState.SUCCEEDED
 ```
@@ -972,7 +1023,9 @@ class ScriptedAgentModel(FakeRuntimeModel):
 
 async def run_scripted_agent(decisions: list[AgentDecision], tmp_path: Path):
     model = ScriptedAgentModel(decisions)
-    harness = VideoHarness(media=FakeMediaPort(has_audio=True), model=model, recognizer=FakeRecognizer())
+    harness = VideoHarness(
+        media=FakeMediaPort(has_audio=True), model=model, recognizer=FakeRecognizer()
+    )
     result = await harness.run(
         VideoSource(path=tmp_path / "input.mp4"),
         VideoGoal(objective="Answer from evidence"),
@@ -992,14 +1045,44 @@ def completed_tool_names(events: list[dict[str, object]]) -> list[str]:
 @pytest.mark.parametrize(
     ("decisions", "expected_tools"),
     [
-        ([tool_decision("transcribe_audio"), final_decision("transcript-001")], ["transcribe_audio"]),
-        ([tool_decision("sample_evidence", max_frames=1), final_decision("frame-001")], ["sample_evidence"]),
-        ([tool_decision("sample_evidence", max_frames=1), tool_decision("transcribe_audio"), final_decision("frame-001")], ["sample_evidence", "transcribe_audio"]),
-        ([tool_decision("sample_evidence", windows=[{"start_seconds": 0, "end_seconds": 5}], max_frames=1), tool_decision("sample_evidence", windows=[{"start_seconds": 7, "end_seconds": 9}], max_frames=1), final_decision("frame-001")], ["sample_evidence", "sample_evidence"]),
+        (
+            [tool_decision("transcribe_audio"), final_decision("transcript-001")],
+            ["transcribe_audio"],
+        ),
+        (
+            [tool_decision("sample_evidence", max_frames=1), final_decision("frame-001")],
+            ["sample_evidence"],
+        ),
+        (
+            [
+                tool_decision("sample_evidence", max_frames=1),
+                tool_decision("transcribe_audio"),
+                final_decision("frame-001"),
+            ],
+            ["sample_evidence", "transcribe_audio"],
+        ),
+        (
+            [
+                tool_decision(
+                    "sample_evidence",
+                    windows=[{"start_seconds": 0, "end_seconds": 5}],
+                    max_frames=1,
+                ),
+                tool_decision(
+                    "sample_evidence",
+                    windows=[{"start_seconds": 7, "end_seconds": 9}],
+                    max_frames=1,
+                ),
+                final_decision("frame-001"),
+            ],
+            ["sample_evidence", "sample_evidence"],
+        ),
     ],
 )
 @pytest.mark.asyncio
-async def test_agentic_policy_emits_real_variable_tool_traces(decisions, expected_tools, tmp_path) -> None:
+async def test_agentic_policy_emits_real_variable_tool_traces(
+    decisions, expected_tools, tmp_path
+) -> None:
     result, model = await run_scripted_agent(decisions, tmp_path)
     assert completed_tool_names(read_events(result.run_path)) == expected_tools
     assert model.requests[-1].evidence
@@ -1010,7 +1093,9 @@ async def test_agentic_policy_emits_real_variable_tool_traces(decisions, expecte
 ```python
 @pytest.mark.asyncio
 async def test_agentic_policy_never_executes_unknown_or_repeated_paid_calls(tmp_path) -> None:
-    result, _ = await run_scripted_agent([tool_decision("open_url", url="https://example.com")], tmp_path)
+    result, _ = await run_scripted_agent(
+        [tool_decision("open_url", url="https://example.com")], tmp_path
+    )
     assert result.terminal_state is TerminalState.FAILED
     assert completed_tool_names(read_events(result.run_path)) == []
 
@@ -1180,12 +1265,18 @@ git commit -m "refactor: unify benchmark variants on harness kernel"
 ```python
 @pytest.fixture
 def traced_run(tmp_path: Path) -> Path:
-    bundle = RunBundle.create(tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1")
+    bundle = RunBundle.create(
+        tmp_path / "run", loop_spec=default_loop_spec(), provider_url="https://host/v1"
+    )
     recorder = TraceRecorder(bundle, clock=iter((0.0, 1.0, 1.25, 1.3, 1.5, 2.0)).__next__)
     run_span = recorder.start("run", phase="run")
     model_span = recorder.start("model.request", phase="agent_decision", turn=1, step=1)
-    recorder.finish(model_span, status="completed", usage=ProviderUsage(input_tokens=7, output_tokens=3))
-    tool_span = recorder.start("tool.call", phase="sample_evidence", turn=1, step=2, payload={"name": "sample_evidence"})
+    recorder.finish(
+        model_span, status="completed", usage=ProviderUsage(input_tokens=7, output_tokens=3)
+    )
+    tool_span = recorder.start(
+        "tool.call", phase="sample_evidence", turn=1, step=2, payload={"name": "sample_evidence"}
+    )
     recorder.finish(tool_span, status="completed", payload={"name": "sample_evidence"})
     recorder.finish(run_span, status="completed", phase="terminal")
     bundle.finalize(TerminalState.SUCCEEDED)
@@ -1197,7 +1288,9 @@ def legacy_smoke_dir(tmp_path: Path) -> Path:
     path = tmp_path / "legacy"
     path.mkdir()
     (path / "report.json").write_text(json.dumps({"status": "SMOKE_SUCCEEDED", "case_count": 6}))
-    (path / "outcomes.jsonl").write_text(json.dumps({"case_id": "c1", "variant": "agentic", "usage": {"model_calls": 2}}) + "\n")
+    (path / "outcomes.jsonl").write_text(
+        json.dumps({"case_id": "c1", "variant": "agentic", "usage": {"model_calls": 2}}) + "\n"
+    )
     return path
 
 
@@ -1357,7 +1450,10 @@ git commit -m "feat: export local harness trace viewer"
 def test_conformance_requires_exact_default_model_visible_tools_and_trace_asset() -> None:
     report = run_conformance()
     assert report.checks["default_model_visible_tools"] is True
-    assert report.details["default_model_visible_tool_names"] == ["sample_evidence", "transcribe_audio"]
+    assert report.details["default_model_visible_tool_names"] == [
+        "sample_evidence",
+        "transcribe_audio",
+    ]
     assert report.checks["trace_template_packaged"] is True
     assert report.checks["plugin_dependency_graph"] is True
 ```

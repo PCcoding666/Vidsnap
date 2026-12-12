@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 import json
 import os
+import shutil
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -20,6 +21,7 @@ from vidsnap.harness import VideoHarness
 from vidsnap.plugins import PluginRegistry, ToolPlugin, discovery
 from vidsnap.plugins.project import validate_plugin_project
 from vidsnap.recipes.article import DEFAULT_GOAL, ArticleRecipeRunner
+from vidsnap.recipes.note import note_system, run_note
 from vidsnap.recipes.runner import InterviewRecipeRunner
 from vidsnap.trace.export import export_trace
 from vidsnap.trace.pricing import LoadedPriceTable, load_price_table
@@ -36,7 +38,7 @@ from vidsnap.trace.run_index import (
 
 app = typer.Typer(
     name="vidsnap",
-    help="VidSnap Harness: evidence-grounded video analysis.",
+    help="VidSnap Harness · Turn a local video into Markdown notes with vidsnap note.",
     no_args_is_help=True,
 )
 benchmark_app = typer.Typer(help="Run fair Direct-vs-Harness benchmarks.")
@@ -253,6 +255,73 @@ def _analysis_policy(run_dir: Path, mode: str, tools: str | None) -> HarnessPoli
 
 
 @app.command()
+def note(
+    video: Path = typer.Argument(..., exists=True, readable=True, dir_okay=False),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output-dir",
+        "-o",
+        help="New folder for notes.md and images/ (default: <stem>-notes).",
+    ),
+    language: str = typer.Option("zh", "--language", help="Output language: zh or en."),
+    runs_root: RunsRootOption = Path("run"),
+    price_table: PriceTableOption = None,
+) -> None:
+    """Turn a local video into Markdown notes with timestamped frames.
+
+    Set VIDSNAP_QWEN_API_KEY for Token Plan and VIDSNAP_DASHSCOPE_API_KEY
+    for speech. To use a single DashScope key, set VIDSNAP_QWEN_ENDPOINT=dashscope.
+    """
+    if language not in ("zh", "en"):
+        raise typer.BadParameter("--language must be zh or en")
+    target = (output_dir or Path(f"{video.stem}-notes")).expanduser()
+    if target.exists() or target.is_symlink():
+        raise typer.BadParameter("Choose a new folder with --output-dir. Existing files are kept.")
+    target = target.resolve()
+    root = runs_root.expanduser().resolve()
+    if root.is_relative_to(target) or target.is_relative_to(root):
+        raise typer.BadParameter("Keep --runs-root separate from --output-dir.")
+    try:
+        spec, options = note_system()
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from None
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise typer.BadParameter("Install ffmpeg and ffprobe and put both on PATH.")
+    prices = _load_prices(price_table)
+    run_dir = _prepare_runs_root(root) / str(uuid.uuid4())
+    typer.echo(f"Creating notes in {language} with {spec.model} ({options.endpoint})...", err=True)
+    reason = None
+    try:
+        state = asyncio.run(
+            run_note(
+                video.resolve(),
+                target,
+                run_dir,
+                language="en" if language == "en" else "zh",
+                spec=spec,
+                options=options,
+            )
+        )
+    except (OSError, ValueError):
+        state = TerminalState.FAILED
+        reason = "Could not write notes. Check output permissions and captured frames."
+    _index_run(
+        run_dir, root, command="note", prices=prices, outcome=state.value, outcome_reason=reason
+    )
+    if (run_dir / "manifest.json").is_file():
+        typer.echo(f"Run: {run_dir}")
+    if state != TerminalState.SUCCEEDED:
+        if state == TerminalState.BLOCKED:
+            reason = "Check provider access. Audio requires VIDSNAP_DASHSCOPE_API_KEY."
+        typer.echo(
+            f"{state.value}: {reason or 'No verified note exported. Inspect the run trace.'}",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    typer.echo(f"Notes: {target / 'notes.md'}")
+
+
+@app.command()
 def analyze(
     video: Path = typer.Argument(..., exists=True, readable=True),
     goal: str = typer.Option("Summarize the video.", "--goal", min=1),
@@ -390,6 +459,7 @@ def demo(output_dir: Path = typer.Option(Path("vidsnap-demo"), "--output-dir")) 
     typer.echo("Verification: passed")
     typer.echo("Budget respected")
     typer.echo(f"Final Artifact: {resolved / 'run' / 'result.json'}")
+    typer.echo(f"Notes: {resolved / 'notes.md'}")
     typer.echo("Trace exported")
     typer.echo(f"Trace: {resolved / 'trace.html'}")
 

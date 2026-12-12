@@ -1,12 +1,20 @@
-# Migration to VidSnap Harness
+# Moving from the old web app to VidSnap
 
-This release is intentionally breaking. The React frontend, authentication, OAuth/JWT, subscriptions, email, PostgreSQL/SQLAlchemy, Redis/Celery, WebSockets, cloud-persistent jobs, Docker Compose infrastructure, and product deployment scripts have been removed.
+The current workflow starts in a terminal. Install from the [source checkout](../README.md#30-second-demo),
+then run `vidsnap demo` or `vidsnap note "lesson.mp4"`. Keep the generated
+`notes.md` and `images/` together. Existing web projects and account history
+are outside this CLI. It does not import, edit or delete them.
 
-Use vidsnap analyze or VideoHarness.run(...) for a single bounded run. CLI/SDK runs can retain a user-selected RunBundle; HTTP requests use a temporary RunBundle and remove it at completion.
+| Old workflow | Local equivalent |
+| --- | --- |
+| Upload video | Pass one local path to `vidsnap note` |
+| View a finished job | Open the printed Markdown path |
+| Check processing history | Run `vidsnap runs list` for the selected local runs root |
+| Inspect what happened | Export the printed run directory with `vidsnap trace export` |
 
-The default model configuration is the qwen3.8-max compatible endpoint. Set a rotated local VIDSNAP_QWEN_API_KEY (or QWEN_API_KEY) only when running a live benchmark. Never pass credentials in an HTTP request.
-
-Speech recognition (`qwen-audio-3.1-asr-flash`) is the one other fixed endpoint: the public DashScope native API (`https://dashscope.aliyuncs.com/api/v1`), because Token Plan serves text models only and the model is not served in compatible mode. Its key is `VIDSNAP_ASR_API_KEY`, falling back to the key above.
+The optional API processes one analysis at a time per request and removes its
+temporary bundle at completion. It keeps no shared history. For credential
+names and what leaves the machine, read [Keys by command](providers.md#keys-by-command).
 
 ## Current guarantees
 

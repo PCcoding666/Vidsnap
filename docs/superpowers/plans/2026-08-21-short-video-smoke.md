@@ -37,9 +37,7 @@
 - [ ] **Step 1: Write failing selection assertions**
 
 ```python
-assert [item.case_id for item in SMOKE_SELECTION["Video-MME"]] == [
-    "069-1", "069-2", "069-3"
-]
+assert [item.case_id for item in SMOKE_SELECTION["Video-MME"]] == ["069-1", "069-2", "069-3"]
 assert [item.case_id for item in SMOKE_SELECTION["MVBench"]] == ["6", "18", "19"]
 assert len(SMOKE_SELECTION["Video-MME"]) == 3
 assert len(SMOKE_SELECTION["MVBench"]) == 3
@@ -56,7 +54,8 @@ def test_smoke_composition_accepts_only_short_videos(tmp_path) -> None:
     namespace = runpy.run_path("scripts/run_agentic_benchmark.py")
     cases = namespace["_load_manifest"](_write_smoke_manifest(tmp_path))
     assert namespace["_validate_composition"](cases, "smoke") == {
-        "MVBench": 2, "Video-MME": 4,
+        "MVBench": 2,
+        "Video-MME": 4,
     }
     mixed = list(cases)
     mixed[0] = mixed[0].model_copy(update={"duration_stratum": "medium"})
@@ -79,16 +78,24 @@ Expected: old IDs/counts fail and all-short composition is rejected.
 ```python
 SMOKE_SELECTION = {
     "Video-MME": (
-        _registered("069-1", "Counting Problem", ("speech",),
-                    ("transcribe_audio",), "speech-required"),
-        _registered("069-2", "Object Recognition", ("visual",),
-                    ("sample_evidence",), "visual-required"),
-        _registered("069-3", "Action Recognition", ("visual",),
-                    ("sample_evidence",), "visual-required"),
+        _registered(
+            "069-1", "Counting Problem", ("speech",), ("transcribe_audio",), "speech-required"
+        ),
+        _registered(
+            "069-2", "Object Recognition", ("visual",), ("sample_evidence",), "visual-required"
+        ),
+        _registered(
+            "069-3", "Action Recognition", ("visual",), ("sample_evidence",), "visual-required"
+        ),
     ),
     "MVBench": tuple(
-        _registered(case_id, "Action Antonym", ("visual", "temporal"),
-                    ("sample_evidence",), "visual-required")
+        _registered(
+            case_id,
+            "Action Antonym",
+            ("visual", "temporal"),
+            ("sample_evidence",),
+            "visual-required",
+        )
         for case_id in ("6", "18", "19")
     ),
 }
@@ -138,9 +145,9 @@ assert "Short-video smoke only" in " ".join(report["scope_limitations"])
 Add a test with all Video-MME cases sharing one `source_sha256` and assert:
 
 ```python
-assert "Video-MME slice contains three questions from one source video." in report[
-    "scope_limitations"
-]
+assert (
+    "Video-MME slice contains three questions from one source video." in report["scope_limitations"]
+)
 ```
 
 - [ ] **Step 2: Write a failing formal-gate test**
@@ -169,16 +176,10 @@ Expected: scope is absent and the short report is accepted.
 
 ```python
 if phase == "smoke":
-    scope_limitations.append(
-        "Short-video smoke only; it does not validate medium or long videos."
-    )
-    video_mme_sources = {
-        case.source_sha256 for case in cases if case.dataset == "Video-MME"
-    }
+    scope_limitations.append("Short-video smoke only; it does not validate medium or long videos.")
+    video_mme_sources = {case.source_sha256 for case in cases if case.dataset == "Video-MME"}
     if len(video_mme_sources) == 1:
-        scope_limitations.append(
-            "Video-MME slice contains three questions from one source video."
-        )
+        scope_limitations.append("Video-MME slice contains three questions from one source video.")
 ```
 
 Add report field:

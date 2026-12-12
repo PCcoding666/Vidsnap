@@ -1,201 +1,176 @@
 # VidSnap
 
-Build auditable video agents with bounded tools, plugins, and replayable traces.
+**Turn a local video into Markdown notes with key frames and timestamps.**
+
+[中文指南](docs/zh.md) · [Sample note](docs/sample-note.md) · [Installation](#30-second-demo) · [Troubleshooting](#troubleshooting) · [Developer docs](docs/README.md)
+
+```sh
+vidsnap note lecture.mp4 --language en
+```
+
+Open **`lecture-notes/notes.md`** in your editor. Each illustration sits beside
+the explanation it supports. The time below it comes from the captured frame,
+so you can jump back to the same moment in your player.
+
+<details>
+<summary>Inside the AI workflow</summary>
 
 Video → Agent → Tools → Evidence → Verified Output → Replayable Trace
 
-VidSnap is a local-first Python runtime for video-analysis agents. Point it at
-one local video and one goal: it runs a bounded agent loop, checks the draft
-output against sampled evidence, and records the whole run as a replayable
-trace. Nothing leaves your machine except model calls to your configured
-provider — no accounts, no job queue, no server-side history. CLI runs append
-one summary line each to a local run index in a directory you choose.
+Build auditable video agents with bounded tools, plugins, and replayable traces.
+The note recipe uses a fixed sequence. Its checks cover structure and evidence
+references. Review the writing and captions before sharing.
 
-## What VidSnap does
-
-Point VidSnap at one local video and one goal. The core runtime plans a
-bounded agent loop, calls only registered allow-listed tools
-(`transcribe_audio`, `sample_evidence`) under declared budgets, verifies the
-draft output against sampled evidence with the built-in gates
-`claims_are_supported` and `required_sections_covered`, and records every
-event in a RunBundle you can export and replay offline. Unsupported claims
-fail the run instead of being returned.
+</details>
 
 ## 30-second demo
 
-No key, account, network request, model call, GPU, or private media needed:
+Install from this repository with **Python 3.10+** and Git. The distribution is
+`vidsnap-harness` and the command is `vidsnap`. Use this source checkout for
+the new `note` command. The v0.1.1 release predates it.
 
-    vidsnap demo
+```sh
+git clone --depth 1 https://github.com/PCcoding666/Vidsnap.git
+cd Vidsnap
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+vidsnap --help
+vidsnap demo
+```
 
-This replays packaged synthetic fixtures — an explicit replay, not live model
-generation — and writes a real RunBundle, a verified result, and an offline
-HTML trace to `vidsnap-demo/`.
+After installation the demo runs offline without a key, FFmpeg or a video.
+Open **[the sample](docs/sample-note.md)** or `vidsnap-demo/notes.md` locally.
+Click a time in the demo to inspect its synthetic evidence. Open
+`vidsnap-demo/trace.html` to see the steps behind the notes.
 
 ## Quick Start
 
-For a live run against your own local video you need Python >= 3.10, FFmpeg and
-ffprobe on PATH, and a provider key in `VIDSNAP_QWEN_API_KEY` (fallback
-`QWEN_API_KEY`). Speech recognition for videos with audio has its own key,
-`VIDSNAP_ASR_API_KEY` (see Limitations). The commands below run from a source
-checkout — clone this repository and change into it, then install in editable
-mode:
+For your own recording, install **FFmpeg** with `ffprobe` on your PATH.
+Live runs send sampled images and text to Qwen and audio to DashScope for
+transcription. Provider charges may apply. Use media you have permission to process.
 
-    python -m pip install -e '.[server,dev]'
-    vidsnap --help
-    vidsnap conformance
-    vidsnap analyze /absolute/path/video.mp4 --goal "Summarize the demonstration"
-    vidsnap runs list
-    vidsnap manifest run/<bundle-dir>
+This Bash or Zsh example selects **DashScope** for both tasks. Paste your key
+at the hidden prompt. Replace `lecture.mp4` with a local file.
 
+```sh
+export VIDSNAP_QWEN_ENDPOINT=dashscope
+printf 'DashScope key (hidden) '
+read -rs VIDSNAP_DASHSCOPE_API_KEY
+export VIDSNAP_DASHSCOPE_API_KEY
+vidsnap note "lecture.mp4" --language en
+```
 
-## Limitations
+Omit `--language en` for Chinese. To choose a new folder, add `-o my-notes`.
+The default provider setting is Qwen on Token Plan. See [key options](#provider-options)
+for the two-key setup.
 
-- The built-in provider defaults to `qwen3.8-max` on Alibaba Cloud's Token Plan
-  endpoint and needs its key in `VIDSNAP_QWEN_API_KEY` (fallback `QWEN_API_KEY`).
-  `VIDSNAP_QWEN_MODEL` may pick `qwen3.8-flash` or `qwen3.8-omni-flash` and
-  `VIDSNAP_QWEN_ENDPOINT=dashscope` the public DashScope compatible-mode host;
-  nothing outside that allow-list, and nothing during a run. Other providers are
-  injectable from code only.
-- The built-in speech recognizer (`qwen-audio-3.1-asr-flash`) calls the public
-  DashScope native API, not Token Plan (text models only), with `VIDSNAP_ASR_API_KEY`
-  (fallback: the text-model key, which may not be valid there). Details:
-  [providers](docs/providers.md#speech-recognition).
-- Live `vidsnap analyze` is experimental: verification made no live provider
-  call; `vidsnap demo` is offline and needs no key.
-- Local video files only; FFmpeg/ffprobe required on PATH. No URLs/remote
-  media.
-- No hosted service; `vidsnap serve` binds to 127.0.0.1 only.
+## What VidSnap does
+
+| From one video | Where to look |
+| --- | --- |
+| Main idea, takeaways, sections and recap | `lecture-notes/notes.md` |
+| Cited screenshots with relative links | `lecture-notes/images/` |
+| Private transcript, sampled frames, run log and structured result | `run/<id>/` |
+| Local list of runs | `vidsnap runs list` |
 
 ## Why VidSnap exists
 
-Most video tools compress footage and hide their work. VidSnap is
-not another video summarizer: it grounds every output claim in sampled
-evidence, fails runs the evidence cannot support, and records every step
-in a RunBundle you can replay and audit offline.
+Why not another video summarizer? When a tutorial shows a setting for two
+seconds, a paragraph about it can leave out the exact control. A saved frame
+and a time to revisit give you a way to check the instructions.
 
 ## What is a trace
 
-- Bounded tool calls. The Fixed policy (default) keeps a deterministic tool
-  order (`transcribe_audio` before `sample_evidence`); the Agentic policy lets
-  the model choose only allow-listed tools under enforced budgets.
-- Verifier gates. The output contract `vidsnap.video-analysis/v1` requires
-  sections and claims that pass the built-in gates `claims_are_supported` and
-  `required_sections_covered` against the evidence actually collected.
-  Unsupported claims fail the run instead of being returned.
-- RunBundles. Each run writes a bundle recording a run header (goal, input
-  SHA-256, provider and model, versions), every tool call with its redacted
-  arguments and call fingerprint, the evidence, token usage, verifier gates,
-  repairs, structured failures, and the final output
-  ([trace format](docs/trace-format.md)).
-- Offline replayable traces. Export a finished run as a fully offline HTML page
-  and replay it step by step in a browser:
+A trace records the tools, evidence references, checks and outcome of one run.
+Try this with the demo. For your video, substitute the directory printed after
+`Run`. The HTML opens offline.
 
-      vidsnap trace export RUN_DIR -o trace.html
+```sh
+vidsnap trace export vidsnap-demo/run -o walkthrough.html
+```
 
-## How to extend: Core, Plugin, Recipe
+## How to extend
 
-Five boundaries, each separately documented:
+[Core](src/vidsnap/runtime/) · [Plugin template](examples/plugin-template/README.md) · [Recipe source](src/vidsnap/recipes/) · [Provider guide](docs/providers.md)
 
-- Core — the bounded loop, policies, typed contracts, and verifier gates.
-- Plugin — tool plugins load only from a validated, allow-listed registry that a
-  run can never mutate. Only `transcribe_audio` and `sample_evidence` are
-  model-visible by default; `vidsnap plugin validate .` and
-  `vidsnap plugin test .` check a plugin statically and contractually. Start
-  from the [Plugin template](examples/plugin-template/README.md).
-- Recipe — packaged task configurations on top of Core. The source-preserving
-  [Interview recipe](src/vidsnap/recipes/) ships in the package.
-- Provider — every model call goes through a typed provider port; the loop,
-  verifier, and tools never see a raw client, endpoint, or credential. Built-in
-  providers are `QwenProvider` and the offline `MockProvider`. See the
-  [Provider guide](docs/providers.md).
-- Trace — the RunBundle event log and its offline HTML export.
+## Provider options
 
-## Current guarantees
+The note recipe reads local environment variables before it starts. It uses
+`qwen3.8-max` by default. It never reads a key from the video, a command-line
+argument or a checked-in config file.
 
-- trust boundary
-- the model chooses only allowed tools and receives tool results
-- transcribe_audio before sample_evidence
-- summary-only and are never reconstructed
-- Infrastructure validation is not evidence that Harness beats Direct
-- no live result claims
+| `VIDSNAP_QWEN_ENDPOINT` | Key for writing notes | Key for audio |
+| --- | --- | --- |
+| `token-plan` (default) | `VIDSNAP_QWEN_API_KEY` | `VIDSNAP_DASHSCOPE_API_KEY` |
+| `dashscope` | `VIDSNAP_DASHSCOPE_API_KEY` | Same DashScope key |
+
+The note and article recipes also recognize `QWEN_API_KEY` and
+`DASHSCOPE_API_KEY` as fallbacks for their respective endpoints.
+`VIDSNAP_QWEN_MODEL` can also select `qwen3.8-flash` or, on DashScope,
+`qwen3.8-omni-flash`. The selected model and endpoint stay fixed through the run.
+For `analyze` and `recipe interview`, see [their separate speech key](docs/providers.md#speech-recognition).
+
+## Working with your notes
+
+Keep `notes.md` and `images/` together when moving a note into a notebook.
+You can rename the enclosing folder. Check numbers, names, captions and
+omitted steps against the source. Sampling can miss a short slide. A valid
+frame reference alone cannot establish that its caption is accurate.
+
+The private run folder can include the entire audio track in segments, frame
+images, transcript text and model-written content. The local index includes
+paths and goals. Keep these out of shared folders and version control. Use
+`--runs-root` or `VIDSNAP_RUNS_ROOT` to put them elsewhere. The export folder
+and the private run directory must be separate.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| `No such command 'note'` | Activate the new environment, run `python -m pip install .` in this checkout and check `vidsnap --help`. |
+| Missing executable | Check `ffmpeg -version` and `ffprobe -version` in the same terminal. |
+| Folder already exists | Use a fresh `-o` folder. To repeat the demo, use `vidsnap demo --output-dir demo-2`. |
+| `BLOCKED` or provider access failure | Check the endpoint, the matching key and audio access in the table above. |
+| `FAILED`, `PARTIAL` or `EXHAUSTED` | Inspect the printed run directory with `vidsnap trace export`. Check the failed step or budget before retrying. |
+
+`vidsnap note` exits with 0 after exporting a note, 2 on invalid setup or
+arguments, and 1 on a run or export failure. Failed runs can still leave a
+private record. Only local files are accepted. No hosted account or server
+is needed to run the CLI.
+
+## More workflows
+
+| Goal | Command |
+| --- | --- |
+| Illustrated Chinese article | `vidsnap recipe article talk.mp4 --output-dir article` |
+| Interview transcript and editorial draft | `vidsnap recipe interview interview.mp4 --output-dir interview` |
+| Structured analysis | `vidsnap analyze talk.mp4 --goal "List the steps"` |
+| Installation and contract checks | `vidsnap conformance` |
+
+The article command keeps its existing DashScope default. The [CLI guide](docs/README.md)
+covers plugins, recipes, Python integration and the optional localhost adapter.
+For development, run `python -m pip install -e '.[server,dev]'` from a source checkout.
+
+### How the AI run stays bounded
+
+The fixed policy runs transcribe_audio before sample_evidence when audio is
+present. In `analyze --mode agentic`, the model chooses only allowed tools and receives tool results
+under the same runtime budgets. A plugin crosses a trust boundary because it
+runs with your process permissions. Install only code you trust. Older results
+without step records remain summary-only and are never reconstructed.
 
 ## Benchmark evidence
 
-The `vidsnap benchmark` infrastructure exists, but there are no published
-live benchmark results. Status: benchmark infrastructure ready; current results are not statistically meaningful.
+The offline [benchmark methodology](docs/benchmark-methodology.md) describes
+`vidsnap benchmark evaluate INPUT_JSON --output REPORT_JSON`. Its scope is
+narrow. Infrastructure validation is not evidence that Harness beats Direct.
 
-Evaluate recorded results fully offline — no key, no provider, no network:
+> benchmark infrastructure ready; current results are not statistically meaningful.
 
-    vidsnap benchmark evaluate INPUT_JSON --output REPORT_JSON
-
-The input envelope uses exactly the strict top-level keys `manifest` and
-`outcomes`; the report is deterministic and carries a stable `report_sha256`.
-The formulas and fairness rules are specified in
-[benchmark methodology](docs/benchmark-methodology.md). No superiority,
-quality, latency, or cost claims are published.
-
-## CLI and API surfaces
-
-- CLI: `vidsnap demo`, `analyze`, `recipe interview`, `manifest`, `runs list`,
-  `runs review`, `serve`, `conformance`, `trace export`, `benchmark run`,
-  `benchmark compare`, `plugin validate`, `plugin test`.
-- Run index: `analyze` and `recipe interview` print their bundle as
-  `run_path` and append one line per finished run to `index.jsonl` under the
-  runs root (`--runs-root`, `VIDSNAP_RUNS_ROOT`, default `./run`): input hash,
-  duration, tokens, cost (only with your own `--price-table`, otherwise null),
-  terminal state, failed gates, failure category, and bundle path.
-  `vidsnap runs list` prints it; `vidsnap runs review` adds edit minutes,
-  publish decision, factual errors, replaced images, and a note.
-- Kept data: each `analyze` and `recipe interview` bundle under
-  `./run/<uuid>/` holds a full-length 16 kHz mono recording of the video's
-  audio (MP3 segments, about 22 MB per hour, with the built-in recognizer), the
-  sampled frame JPEGs, transcripts, the result,
-  and the event ledger. Delete a folder whenever you like, move them with
-  `--runs-root` or `VIDSNAP_RUNS_ROOT`, or pass
-  `vidsnap recipe interview --no-keep-bundle` to keep no bundle and no index
-  line.
-- Python import: `vidsnap`; `VideoHarness().run(...)` exposes the same
-  stateless contract as the API.
-- Localhost API: `GET /health`, `GET /v1/manifest`, `POST /v1/analyze`,
-  `POST /v1/analyze/stream`.
-
-## Per-run choices and the article recipe
-
-`analyze` takes `--mode fixed|agentic` (let the model choose each bounded tool
-call), `--tools transcribe_audio,sample_evidence` (a subset, never more),
-`--model` and `--endpoint` (from the allow-list in `vidsnap.config`).
-
-To turn a long video into an illustrated article whose every figure cites a
-sampled frame (the task the first live comparison was run on, see
-[docs/eval-results](docs/eval-results/2026-11-01-t1-first-live-run.md)):
-
-    vidsnap recipe article /absolute/path/lecture.mp4 --output-dir ./article \
-        --endpoint dashscope   # key in VIDSNAP_DASHSCOPE_API_KEY
-
-## Honest limitations
-
-- The built-in provider offers three allow-listed Qwen models on two allow-listed
-  endpoints, fixed before the run starts, with concurrency capped at two. Keys come only from local environment variables, are never
-  accepted by the API, and are never stored in a RunBundle.
-- The API binds to 127.0.0.1 with no accounts, jobs, history, or WebSockets,
-  and deletes its temporary RunBundle when the request finishes or is
-  cancelled.
-- Plugins and providers are trusted code, not sandboxes: they run with your
-  process's privileges, and allow-lists express your selection, not a security
-  boundary. Only install code you trust.
-- Speech recognition is a separate port; without a recognizer, transcription is
-  skipped for the run.
-- No live benchmark has been published. The `vidsnap benchmark` commands exist,
-  and without a configured key they truthfully report
-  `BLOCKED_LIVE_BENCHMARK`. See [benchmark status](docs/benchmark-status.md).
-- The project is early: typed public contracts should be treated as breaking
-  when they change. Check the [Roadmap](ROADMAP.md) for direction and
-  non-goals.
+This guide makes no live result claims. The [task evaluation guide](docs/eval.md)
+covers separate experiments for editorial tasks.
 
 ## Contributing
 
-- [Contributing](CONTRIBUTING.md)
-- [Roadmap](ROADMAP.md)
-- [Security](SECURITY.md)
-- [Maintainers](MAINTAINERS.md)
-- [Documentation](docs/README.md)
+[Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Maintainers](MAINTAINERS.md) · [Changelog](docs/changelog.md) · [MIT license](LICENSE)

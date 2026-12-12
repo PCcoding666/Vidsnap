@@ -21,10 +21,16 @@ from vidsnap.eval.attribution import read_evidence
 from vidsnap.eval.providers import EndpointName
 from vidsnap.eval.render import make_frame_resolver, render_output
 from vidsnap.eval.suite import EvalItem, ItemInputs, SourceVideo
-from vidsnap.eval.systems import BuildOptions, build_components, parse_system
-from vidsnap.eval.tasks import PROMPT_VERSION, get_task
+from vidsnap.eval.systems import BuildOptions, SystemSpec, build_components, parse_system
+from vidsnap.eval.tasks import PROMPT_VERSION, ArticleOutput, EvalTask, get_task
 from vidsnap.loop.run_bundle import RunBundle
-from vidsnap.runtime import HarnessKernel, RecipeIdentity, RunContext, default_plugin_registry
+from vidsnap.runtime import (
+    HarnessKernel,
+    KernelRunResult,
+    RecipeIdentity,
+    RunContext,
+    default_plugin_registry,
+)
 from vidsnap.video.ports import FFmpegPort
 from vidsnap.video.probe import FFmpegMediaPort
 from vidsnap.video.sampling import AdaptiveSampler
@@ -85,33 +91,17 @@ class ArticleRecipeRunner:
             inputs=ItemInputs(goal=goal),
         )
         media = self._media or FFmpegMediaPort()
-        components = build_components(self._spec, task, item, media=media, options=self._options)
         run_path = (run_dir or Path.cwd() / "run" / str(uuid.uuid4())).expanduser().resolve()
-        identity = components.provider_identity
-        bundle = RunBundle.create(
+        result = await run_illustrated(
+            video,
             run_path,
-            loop_spec=default_loop_spec(),
-            provider_url=identity.base_url,
-            provider_identity=identity,
-        )
-        context: RunContext[Any, Any] = RunContext(
-            source=VideoSource(path=video),
-            policy=HarnessPolicy(),
-            bundle=bundle,
-            task_adapter=components.adapter,
-            task_model=components.task_model,
-            media=components.media,
-            sampler=AdaptiveSampler(),
-            recognizer=components.recognizer,
-            result_writer=bundle.write_result,
-            provider_identity=identity,
-            speech_recognizer_identity=components.recognizer_identity,
+            task,
+            item,
             recipe=RecipeIdentity(id=RECIPE_ID, version=PROMPT_VERSION),
+            spec=self._spec,
+            options=self._options,
+            media=media,
         )
-        kernel: HarnessKernel[Any, Any] = HarnessKernel(
-            policy=components.policy, registry=default_plugin_registry()
-        )
-        result = await kernel.run(context)
         article_path: Path | None = None
         figures = 0
         if result.output is not None:
@@ -130,3 +120,43 @@ class ArticleRecipeRunner:
             article_path=article_path,
             figures=figures,
         )
+
+
+async def run_illustrated(
+    video: Path,
+    run_path: Path,
+    task: EvalTask[ArticleOutput],
+    item: EvalItem,
+    *,
+    recipe: RecipeIdentity,
+    spec: SystemSpec,
+    options: BuildOptions,
+    media: FFmpegPort,
+) -> KernelRunResult[ArticleOutput]:
+    """Run the shared evidence pipeline for an illustrated article or note."""
+    components = build_components(spec, task, item, media=media, options=options)
+    identity = components.provider_identity
+    bundle = RunBundle.create(
+        run_path,
+        loop_spec=default_loop_spec(),
+        provider_url=identity.base_url,
+        provider_identity=identity,
+    )
+    context: RunContext[ArticleOutput, Any] = RunContext(
+        source=VideoSource(path=video),
+        policy=HarnessPolicy(),
+        bundle=bundle,
+        task_adapter=components.adapter,
+        task_model=components.task_model,
+        media=components.media,
+        sampler=AdaptiveSampler(),
+        recognizer=components.recognizer,
+        result_writer=bundle.write_result,
+        provider_identity=identity,
+        speech_recognizer_identity=components.recognizer_identity,
+        recipe=recipe,
+    )
+    kernel: HarnessKernel[ArticleOutput, Any] = HarnessKernel(
+        policy=components.policy, registry=default_plugin_registry()
+    )
+    return await kernel.run(context)

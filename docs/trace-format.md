@@ -1,9 +1,8 @@
 # Trace format and run index
 
-This page describes what a VidSnap run records, as of version 0.1.1. A run
-writes one RunBundle; CLI runs also append one line to a local run index.
-Everything here is local: nothing is uploaded, and the localhost API never
-writes the run index.
+The 0.2.0 CLI uses the existing v1 bundle and index formats. Both stay
+local. The localhost API never writes the run index. Live model calls send
+audio, text or frames as described in the [provider guide](providers.md).
 
 ## RunBundle
 
@@ -16,6 +15,13 @@ writes the run index.
   result.json       the structured output, when the run produced one
 ```
 
+`vidsnap note` keeps the private bundle under the runs root and prints its
+location after `Run`. The separate export folder contains `notes.md` and
+`images/`. Figure times in Markdown come from the matching frame evidence,
+even if the structured model output suggested a different time.
+`vidsnap recipe article` also keeps its bundle under the runs root and prints
+`run_path` in JSON.
+
 `vidsnap analyze` writes the bundle to `--output-dir`, or to a new directory
 under the runs root. `vidsnap recipe interview` always keeps its bundle under
 the runs root, whatever the outcome, and prints its location as `run_path`.
@@ -25,7 +31,7 @@ The runs root is `--runs-root`, else `VIDSNAP_RUNS_ROOT`, else `./run`.
 A command that needs the runs root creates it before the run starts and
 refuses with `runs root not writable: <path>; pass --runs-root` (exit 2) if
 it cannot; `analyze --output-dir` still runs and only warns that the index
-was not updated. When a recipe run fails, its JSON output includes
+was not updated. When an interview run fails, its JSON output includes
 `failure_reason` if the reason is one of VidSnap's own fixed reasons.
 The bundle directory name is not the run id; the run id is in `manifest.json`
 and in the run index.
@@ -155,7 +161,7 @@ provider response body is ever recorded.
 
 ## Run index: `<runs root>/index.jsonl`
 
-Each finished `vidsnap analyze` or `vidsnap recipe interview` run appends one
+Each finished `note`, `analyze`, `recipe article` or retained `recipe interview` run appends one
 JSON line with `"schema_version": "vidsnap.run-index/v1"` and
 `"record": "run"`. Every field is derived from the finalized bundle, so the
 index can be rebuilt from bundles; fields a bundle never recorded are `null`.
@@ -169,7 +175,7 @@ created readable and writable by its owner only.
 |---|---|
 | `run_id`, `started_at`, `finalized_at` | From `manifest.json` |
 | `indexed_at` | When the line was written |
-| `command` | `analyze` or `recipe interview` |
+| `command` | `note`, `analyze`, `recipe article` or `recipe interview` |
 | `recipe`, `policy`, `goal` | From the run header |
 | `input_sha256`, `input_size_bytes`, `input_duration_seconds` | Input identity and probed duration |
 | `provider`, `model` | From the run header, else from `manifest.json` |
@@ -185,9 +191,8 @@ created readable and writable by its owner only.
 | `failure_category`, `http_status`, `failure_reason` | From the run failure record |
 | `bundle_path` | Absolute path of the bundle |
 
-Token totals cover model requests only. Speech recognition runs inside a
-tool, and the built-in recognizer reports no usage, so its cost is not in
-these totals.
+Token totals here cover model requests. Speech recognition runs inside a
+tool. Check the provider bill for speech charges separately.
 
 `vidsnap runs review RUN` appends a `"record": "review"` line for an indexed
 run, where `RUN` is a run id, a bundle path, a bundle folder name, or a unique
