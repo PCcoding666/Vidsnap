@@ -16,6 +16,8 @@ Keep a Changelog style.
   model and endpoint selection for each CLI entry point.
 - Restricted build inputs to package source, required metadata and approved
   assets. Expanded the supported development ranges for mypy and pytest-asyncio.
+- Require Typer 0.16 or newer so CLI help and argument errors work with
+  current Click installations.
 - Use a fresh source install to pick up the new CLI. No migration of existing
   notes, bundles or local indexes is needed.
 

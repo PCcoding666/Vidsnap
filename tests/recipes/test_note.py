@@ -245,3 +245,10 @@ def test_unsupported_note_language_does_not_start_a_run() -> None:
     assert result.exit_code == 2
     assert "--language" in strip_ansi(result.output)
     assert not Path("run").exists()
+
+
+def test_missing_video_shows_usage_instead_of_a_cli_exception() -> None:
+    result = CliRunner().invoke(app, ["note", "missing.mp4"])
+    assert result.exit_code == 2
+    assert "missing.mp4" in strip_ansi(result.output)
+    assert not Path("run").exists()
