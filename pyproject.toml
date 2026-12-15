@@ -43,7 +43,7 @@ server = [
 ]
 providers = []
 screen = ["rapidocr-onnxruntime==1.4.4", "Pillow>=10.1"]
-mcp = ["mcp>=1.28,<2", "rapidocr-onnxruntime==1.4.4", "Pillow>=10.1"]
+mcp = ["mcp>=1.28,<3", "rapidocr-onnxruntime==1.4.4", "Pillow>=10.1"]
 dev = [
     "build>=1.2,<2",
     "hatchling>=1.25",
